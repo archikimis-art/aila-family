@@ -195,7 +195,7 @@
     "addTwoPersons": "Ajoutez au moins 2 personnes pour créer un lien familial.",
     "printWebOnly": "L'impression est disponible sur la version web.",
     "importSuccess": "{{count}} membres ajoutés à votre arbre !",
-    "zoomHint": "👆 Glisser • 🤏 Pincer • Double-tap: reset",
+    "zoomHint": "👆 Glisser • 🤏 Pincer • Clic: fiche • Double-clic: modifier",
     "actions": {
       "add": "Ajouter",
       "link": "Lien",

@@ -103,6 +103,7 @@ interface TreeSvgContentProps {
   nodes: any[];
   getGenderColor: (gender: string) => string;
   handlePersonPress: (person: Person) => void;
+  handlePersonDoublePress?: (person: Person) => void;
 }
 
 const TreeSvgContent: React.FC<TreeSvgContentProps> = ({
@@ -112,9 +113,10 @@ const TreeSvgContent: React.FC<TreeSvgContentProps> = ({
   nodes,
   getGenderColor,
   handlePersonPress,
+  handlePersonDoublePress,
 }) => (
   <View style={{ width: svgWidth, height: svgHeight, position: 'relative' }}>
-    <Svg width={svgWidth} height={svgHeight}>
+    <Svg width={svgWidth} height={svgHeight} pointerEvents="none">
       <Defs>
         <LinearGradient id="maleGrad" x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor="#4A90D9" stopOpacity="0.3" />
@@ -216,22 +218,53 @@ const TreeSvgContent: React.FC<TreeSvgContentProps> = ({
       })}
     </Svg>
 
-    {/* Clickable overlay for person nodes */}
-    {nodes.map((node) => (
-      <TouchableOpacity
-        key={`touch-${node.person.id}`}
-        style={{
-          position: 'absolute',
-          left: node.x,
-          top: node.y,
-          width: NODE_WIDTH,
-          height: NODE_HEIGHT,
-          borderRadius: 12,
-        }}
-        onPress={() => handlePersonPress(node.person)}
-        activeOpacity={0.7}
-      />
-    ))}
+    {/* Clickable overlay for person nodes — above SVG, excluded from pan/zoom */}
+    {nodes.map((node) => {
+      const webHandlers =
+        Platform.OS === 'web'
+          ? {
+              // Web events are more reliable inside react-zoom-pan-pinch
+              onClick: (e: any) => {
+                e?.stopPropagation?.();
+                handlePersonPress(node.person);
+              },
+              onDoubleClick: (e: any) => {
+                e?.stopPropagation?.();
+                e?.preventDefault?.();
+                handlePersonDoublePress?.(node.person);
+              },
+            }
+          : {
+              onPress: () => handlePersonPress(node.person),
+              onLongPress: handlePersonDoublePress
+                ? () => handlePersonDoublePress(node.person)
+                : undefined,
+              delayLongPress: 450,
+            };
+
+      return (
+        <TouchableOpacity
+          key={`touch-${node.person.id}`}
+          accessibilityRole="button"
+          accessibilityLabel={`${node.person.first_name} ${node.person.last_name}`}
+          // @ts-expect-error web className for pan exclusion
+          className="person-node"
+          style={{
+            position: 'absolute',
+            left: node.x,
+            top: node.y,
+            width: NODE_WIDTH,
+            height: NODE_HEIGHT,
+            borderRadius: 12,
+            zIndex: 20,
+            // @ts-expect-error web cursor
+            cursor: 'pointer',
+          }}
+          activeOpacity={0.7}
+          {...webHandlers}
+        />
+      );
+    })}
   </View>
 );
 
@@ -632,49 +665,72 @@ export default function TreeScreen() {
     });
   };
 
-  // Track last tap for double-tap detection
+  // Track last tap for double-tap detection (native + mobile)
   const lastTapRef = useRef<{ personId: string; time: number } | null>(null);
-  const DOUBLE_TAP_DELAY = 300; // ms
+  const singleTapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const DOUBLE_TAP_DELAY = 280; // ms
+
+  const personRouteParams = (person: Person, edit = false) => ({
+    id: person.id,
+    ...(edit ? { edit: 'true' } : {}),
+    preview: isPreviewMode ? 'true' : 'false',
+    token: previewToken || '',
+    sharedOwnerId: sharedTreeOwner?.id || '',
+  });
+
+  // Single click/tap → fiche lecture (popup détails)
+  const openPersonView = (person: Person) => {
+    setSelectedPerson(person);
+    router.push({
+      pathname: '/person/[id]',
+      params: personRouteParams(person, false),
+    });
+  };
+
+  // Double click/tap → même fiche en mode édition
+  const openPersonEdit = (person: Person) => {
+    if (singleTapTimerRef.current) {
+      clearTimeout(singleTapTimerRef.current);
+      singleTapTimerRef.current = null;
+    }
+    lastTapRef.current = null;
+    setSelectedPerson(person);
+    router.push({
+      pathname: '/person/[id]',
+      params: personRouteParams(person, true),
+    });
+  };
+
+  const handlePersonDoublePress = (person: Person) => {
+    openPersonEdit(person);
+  };
 
   const handlePersonPress = (person: Person) => {
     const now = Date.now();
     const lastTap = lastTapRef.current;
 
-    // Check if this is a double tap on the same person
-    if (lastTap && lastTap.personId === person.id && (now - lastTap.time) < DOUBLE_TAP_DELAY) {
-      // Double tap - open edit mode
-      lastTapRef.current = null;
-      setSelectedPerson(person);
-      router.push({
-        pathname: '/add-person',
-        params: { 
-          editId: person.id, 
-          preview: isPreviewMode ? 'true' : 'false', 
-          token: previewToken || '',
-          sharedOwnerId: sharedTreeOwner?.id || '',
-        },
-      });
-    } else {
-      // Single tap - just view info (go to person detail page)
-      lastTapRef.current = { personId: person.id, time: now };
-      
-      // Small delay to distinguish from double tap
-      setTimeout(() => {
-        if (lastTapRef.current && lastTapRef.current.personId === person.id && (Date.now() - lastTapRef.current.time) >= DOUBLE_TAP_DELAY) {
-          setSelectedPerson(person);
-          router.push({
-            pathname: '/person/[id]',
-            params: { 
-              id: person.id, 
-              preview: isPreviewMode ? 'true' : 'false', 
-              token: previewToken || '',
-              sharedOwnerId: sharedTreeOwner?.id || '',
-            },
-          });
-          lastTapRef.current = null;
-        }
-      }, DOUBLE_TAP_DELAY);
+    // Double tap on same person → edit
+    if (lastTap && lastTap.personId === person.id && now - lastTap.time < DOUBLE_TAP_DELAY) {
+      openPersonEdit(person);
+      return;
     }
+
+    // Single tap → view after short delay (so double-tap can cancel it)
+    lastTapRef.current = { personId: person.id, time: now };
+    if (singleTapTimerRef.current) {
+      clearTimeout(singleTapTimerRef.current);
+    }
+    singleTapTimerRef.current = setTimeout(() => {
+      if (
+        lastTapRef.current &&
+        lastTapRef.current.personId === person.id &&
+        Date.now() - lastTapRef.current.time >= DOUBLE_TAP_DELAY
+      ) {
+        openPersonView(person);
+        lastTapRef.current = null;
+      }
+      singleTapTimerRef.current = null;
+    }, DOUBLE_TAP_DELAY);
   };
 
   const handleConvertToAccount = async () => {
@@ -2293,9 +2349,14 @@ export default function TreeScreen() {
                 maxScale={MAX_ZOOM}
                 centerOnInit={false}
                 limitToBounds={false}
-                panning={{ velocityDisabled: false }}
+                panning={{
+                  velocityDisabled: false,
+                  // Don't steal clicks on member cards
+                  excluded: ['person-node', 'button', 'a'],
+                }}
                 pinch={{ step: 10 }}
-                doubleClick={{ mode: 'reset' }}
+                // IMPORTANT: must stay disabled — otherwise zoom "reset" eats double-click edit
+                doubleClick={{ disabled: true }}
                 wheel={{ step: 0.1 }}
               >
                 <TransformComponent
@@ -2309,6 +2370,7 @@ export default function TreeScreen() {
                     nodes={nodes}
                     getGenderColor={getGenderColor}
                     handlePersonPress={handlePersonPress}
+                    handlePersonDoublePress={handlePersonDoublePress}
                   />
                 </TransformComponent>
               </TransformWrapper>
@@ -2334,6 +2396,7 @@ export default function TreeScreen() {
                     nodes={nodes}
                     getGenderColor={getGenderColor}
                     handlePersonPress={handlePersonPress}
+                    handlePersonDoublePress={handlePersonDoublePress}
                   />
                 </ScrollView>
               </ScrollView>
