@@ -220,48 +220,67 @@ const TreeSvgContent: React.FC<TreeSvgContentProps> = ({
 
     {/* Clickable overlay for person nodes — above SVG, excluded from pan/zoom */}
     {nodes.map((node) => {
-      const webHandlers =
-        Platform.OS === 'web'
-          ? {
-              // Web events are more reliable inside react-zoom-pan-pinch
-              onClick: (e: any) => {
-                e?.stopPropagation?.();
-                handlePersonPress(node.person);
-              },
-              onDoubleClick: (e: any) => {
-                e?.stopPropagation?.();
-                e?.preventDefault?.();
-                handlePersonDoublePress?.(node.person);
-              },
+      const hitStyle = {
+        position: 'absolute' as const,
+        left: node.x,
+        top: node.y,
+        width: NODE_WIDTH,
+        height: NODE_HEIGHT,
+        borderRadius: 12,
+        zIndex: 20,
+        cursor: 'pointer' as const,
+        // Ensure the hit target receives clicks above the SVG
+        backgroundColor: 'transparent',
+      };
+
+      // Web: real DOM node so clicks aren't swallowed by react-zoom-pan-pinch / RN Web
+      if (Platform.OS === 'web') {
+        return React.createElement('div', {
+          key: `touch-${node.person.id}`,
+          className: 'person-node',
+          role: 'button',
+          tabIndex: 0,
+          'aria-label': `${node.person.first_name} ${node.person.last_name}`,
+          style: { ...hitStyle, pointerEvents: 'auto' },
+          // Stop pan from capturing the gesture on member cards
+          onPointerDown: (e: any) => {
+            e.stopPropagation();
+          },
+          onMouseDown: (e: any) => {
+            e.stopPropagation();
+          },
+          onClick: (e: any) => {
+            e.stopPropagation();
+            handlePersonPress(node.person);
+          },
+          onDoubleClick: (e: any) => {
+            e.stopPropagation();
+            e.preventDefault();
+            handlePersonDoublePress?.(node.person);
+          },
+          onKeyDown: (e: any) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              handlePersonPress(node.person);
             }
-          : {
-              onPress: () => handlePersonPress(node.person),
-              onLongPress: handlePersonDoublePress
-                ? () => handlePersonDoublePress(node.person)
-                : undefined,
-              delayLongPress: 450,
-            };
+          },
+        });
+      }
 
       return (
         <TouchableOpacity
           key={`touch-${node.person.id}`}
           accessibilityRole="button"
           accessibilityLabel={`${node.person.first_name} ${node.person.last_name}`}
-          // @ts-expect-error web className for pan exclusion
-          className="person-node"
-          style={{
-            position: 'absolute',
-            left: node.x,
-            top: node.y,
-            width: NODE_WIDTH,
-            height: NODE_HEIGHT,
-            borderRadius: 12,
-            zIndex: 20,
-            // @ts-expect-error web cursor
-            cursor: 'pointer',
-          }}
+          style={hitStyle}
           activeOpacity={0.7}
-          {...webHandlers}
+          onPress={() => handlePersonPress(node.person)}
+          onLongPress={
+            handlePersonDoublePress
+              ? () => handlePersonDoublePress(node.person)
+              : undefined
+          }
+          delayLongPress={450}
         />
       );
     })}
@@ -715,17 +734,19 @@ export default function TreeScreen() {
       return;
     }
 
-    // Single tap → view after short delay (so double-tap can cancel it)
+    // Single tap → open view after short delay (cancelled by double-tap/dblclick)
     lastTapRef.current = { personId: person.id, time: now };
     if (singleTapTimerRef.current) {
       clearTimeout(singleTapTimerRef.current);
     }
+    const scheduledFor = person.id;
+    const scheduledAt = now;
     singleTapTimerRef.current = setTimeout(() => {
-      if (
+      const stillSame =
         lastTapRef.current &&
-        lastTapRef.current.personId === person.id &&
-        Date.now() - lastTapRef.current.time >= DOUBLE_TAP_DELAY
-      ) {
+        lastTapRef.current.personId === scheduledFor &&
+        lastTapRef.current.time === scheduledAt;
+      if (stillSame) {
         openPersonView(person);
         lastTapRef.current = null;
       }
