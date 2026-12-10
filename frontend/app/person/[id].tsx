@@ -566,7 +566,7 @@ export default function PersonDetailScreen() {
           confirmLabel={t('common.delete')}
           cancelLabel={t('common.cancel')}
           variant="danger"
-          onConfirm={handleDelete}
+          onConfirm={() => handleDelete(true)}
           onCancel={() => setShowDeleteConfirm(false)}
         />
 

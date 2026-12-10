@@ -28,6 +28,21 @@
         "simulator": false
       }
     },
+    "aila-mobile-native-preview": {
+      "extends": "base",
+      "distribution": "internal",
+      "env": {
+        "APP_VARIANT": "mobile-native",
+        "EXPO_NO_DOCTOR": "1",
+        "NPM_CONFIG_LEGACY_PEER_DEPS": "true"
+      },
+      "android": {
+        "buildType": "apk"
+      },
+      "ios": {
+        "simulator": false
+      }
+    },
     "production": {
       "extends": "base",
       "env": {
