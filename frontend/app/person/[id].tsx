@@ -212,14 +212,29 @@ export default function PersonDetailScreen() {
     }
   };
 
-  const handleDelete = async () => {
-    // Use window.confirm for web compatibility
-    const confirmDelete = typeof window !== 'undefined' 
-      ? window.confirm(`Êtes-vous sûr de vouloir supprimer ${person?.first_name} ${person?.last_name} ?\n\nCette action supprimera également tous les liens familiaux associés.`)
-      : true;
-    
-    if (!confirmDelete) return;
-    
+  const handleDeleteRequest = () => {
+    // Web: native confirm is more reliable than the RN modal
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      const confirmDelete = window.confirm(
+        `Êtes-vous sûr de vouloir supprimer ${person?.first_name} ${person?.last_name} ?\n\nCette action supprimera également tous les liens familiaux associés.`
+      );
+      if (confirmDelete) {
+        void handleDelete(true);
+      }
+      return;
+    }
+    setShowDeleteConfirm(true);
+  };
+
+  const handleDelete = async (alreadyConfirmed = false) => {
+    if (!alreadyConfirmed && Platform.OS === 'web' && typeof window !== 'undefined') {
+      const confirmDelete = window.confirm(
+        `Êtes-vous sûr de vouloir supprimer ${person?.first_name} ${person?.last_name} ?\n\nCette action supprimera également tous les liens familiaux associés.`
+      );
+      if (!confirmDelete) return;
+    }
+
+    setShowDeleteConfirm(false);
     setDeleting(true);
     try {
       if (isPreviewMode) {
