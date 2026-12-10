@@ -112,7 +112,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://aila-backend-hc1m.onrender.com/api/:path*"
+      "destination": "https://aila-backend-hc1m-rubg.onrender.com/api/:path*"
     },
     {
       "source": "/ads.txt",

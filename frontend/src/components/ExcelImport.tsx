@@ -23,7 +23,7 @@ const getApiUrl = () => {
     return '';
   }
   const backendUrl = Constants.expoConfig?.extra?.backendUrl;
-  return backendUrl || 'https://aila-backend-hc1m.onrender.com';
+  return backendUrl || 'https://aila-backend-hc1m-rubg.onrender.com';
 };
 
 interface ExcelImportProps {
