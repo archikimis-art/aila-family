@@ -7,7 +7,7 @@
     "icon": "./assets/images/icon.png",
     "scheme": "aila",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": false,
+    "newArchEnabled": true,
     "extra": {
       "eas": {
         "projectId": "14a6a90d-81bd-47b3-852f-bd23b17a873a"
@@ -93,11 +93,11 @@
             "buildToolsVersion": "35.0.0",
             "minSdkVersion": 24,
             "usesCleartextTraffic": true,
-            "newArchEnabled": false
+            "newArchEnabled": true
           },
           "ios": {
             "deploymentTarget": "15.1",
-            "newArchEnabled": false
+            "newArchEnabled": true
           }
         }
       ]
