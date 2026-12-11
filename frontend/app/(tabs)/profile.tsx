@@ -8,6 +8,7 @@ import {
   Alert,
   ActivityIndicator,
   Platform,
+  Share,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -18,6 +19,8 @@ import api, { gdprAPI, treeAPI, exportAPI } from '@/services/api';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import AdBanner from '@/components/AdBanner';
 import { useTranslation } from 'react-i18next';
+import * as FileSystem from 'expo-file-system/legacy';
+import * as Sharing from 'expo-sharing';
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -299,14 +302,16 @@ export default function ProfileScreen() {
     setDownloadingJSON(true);
     try {
       const response = await exportAPI.downloadJSON();
-      
+      const fileName = `aila_tree_${new Date().toISOString().slice(0, 10)}.json`;
+      const jsonText = JSON.stringify(response.data, null, 2);
+
       if (Platform.OS === 'web') {
         // Create blob and download
-        const blob = new Blob([JSON.stringify(response.data, null, 2)], { type: 'application/json' });
+        const blob = new Blob([jsonText], { type: 'application/json' });
         const url = window.URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
-        link.download = `aila_tree_${new Date().toISOString().slice(0, 10)}.json`;
+        link.download = fileName;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -314,15 +319,34 @@ export default function ProfileScreen() {
         
         window.alert('Fichier téléchargé avec succès!');
       } else {
-        // On mobile, show the data for now
-        Alert.alert(
-          'Export réussi',
-          'Le fichier JSON a été généré. Sur mobile, utilisez le partage pour sauvegarder.',
-          [{ text: 'OK' }]
-        );
+        // Native: write a real .json file then open the system share sheet
+        // (Files / Drive / Email / WhatsApp…) so the user can save it.
+        const fileUri = `${FileSystem.cacheDirectory}${fileName}`;
+        await FileSystem.writeAsStringAsync(fileUri, jsonText, {
+          encoding: FileSystem.EncodingType.UTF8,
+        });
+
+        if (await Sharing.isAvailableAsync()) {
+          await Sharing.shareAsync(fileUri, {
+            mimeType: 'application/json',
+            dialogTitle: 'Sauvegarder mon arbre AÏLA (JSON)',
+            UTI: 'public.json',
+          });
+        } else {
+          await Share.share({
+            message: jsonText,
+            title: fileName,
+          });
+        }
       }
     } catch (error: any) {
       console.error('Download error:', error);
+      if (
+        error?.message === 'User did not share' ||
+        error?.name === 'AbortError'
+      ) {
+        return;
+      }
       const errorMsg = error?.response?.data?.detail || 'Erreur lors du téléchargement.';
       if (Platform.OS === 'web') {
         window.alert(errorMsg);
