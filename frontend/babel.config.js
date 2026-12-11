@@ -21,6 +21,8 @@ module.exports = function(api) {
           ],
         },
       ],
+      // Reanimated 4 / worklets — must be listed last
+      'react-native-worklets/plugin',
     ],
   };
 };
