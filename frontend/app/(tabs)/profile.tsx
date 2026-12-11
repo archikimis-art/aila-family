@@ -15,12 +15,15 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/context/AuthContext';
 import { usePreview } from '@/context/PreviewContext';
-import api, { gdprAPI, treeAPI, exportAPI } from '@/services/api';
+import api, { gdprAPI, treeAPI, exportAPI, personsAPI, linksAPI } from '@/services/api';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import AdBanner from '@/components/AdBanner';
 import { useTranslation } from 'react-i18next';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
+import * as DocumentPicker from 'expo-document-picker';
+import * as Print from 'expo-print';
+import * as MailComposer from 'expo-mail-composer';
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -82,33 +85,267 @@ export default function ProfileScreen() {
     }
   };
 
+  const notify = (title: string, message: string) => {
+    if (Platform.OS === 'web') {
+      window.alert(`${title}\n\n${message}`);
+    } else {
+      Alert.alert(title, message);
+    }
+  };
+
+  /** Write a text file and open the native share sheet (Files / Drive / Email…). */
+  const shareTextFile = async (
+    fileName: string,
+    content: string,
+    mimeType: string,
+    dialogTitle: string
+  ) => {
+    if (Platform.OS === 'web') {
+      const blob = new Blob([content], { type: mimeType });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+      return;
+    }
+
+    const fileUri = `${FileSystem.cacheDirectory}${fileName}`;
+    await FileSystem.writeAsStringAsync(fileUri, content, {
+      encoding: FileSystem.EncodingType.UTF8,
+    });
+
+    if (await Sharing.isAvailableAsync()) {
+      await Sharing.shareAsync(fileUri, {
+        mimeType,
+        dialogTitle,
+        UTI: mimeType === 'application/json' ? 'public.json' : 'public.plain-text',
+      });
+    } else {
+      await Share.share({ message: content, title: fileName });
+    }
+  };
+
+  const buildCsvExport = (persons: any[], links: any[]) => {
+    let csv = '\uFEFF';
+    csv += 'Prénom,Nom,Genre,Date de naissance,Date de décès,Lieu de naissance,Profession,Notes\n';
+    persons.forEach((p: any) => {
+      csv += `"${p.first_name || ''}","${p.last_name || ''}","${p.gender === 'male' ? 'Homme' : p.gender === 'female' ? 'Femme' : 'Autre'}","${p.birth_date || ''}","${p.death_date || ''}","${p.birth_place || ''}","${p.occupation || ''}","${(p.notes || '').replace(/"/g, '""')}"\n`;
+    });
+    csv += '\n\nLiens familiaux\nPersonne 1,Relation,Personne 2\n';
+    links.forEach((link: any) => {
+      const p1 = persons.find((p: any) => p.id === link.person_id_1);
+      const p2 = persons.find((p: any) => p.id === link.person_id_2);
+      const p1Name = p1 ? `${p1.first_name} ${p1.last_name}` : 'Inconnu';
+      const p2Name = p2 ? `${p2.first_name} ${p2.last_name}` : 'Inconnu';
+      const linkType = link.link_type || link.relationship_type || 'autre';
+      const rel =
+        linkType === 'parent'
+          ? 'Parent de'
+          : linkType === 'spouse'
+            ? 'Conjoint(e)'
+            : linkType === 'sibling'
+              ? 'Frère/Sœur'
+              : linkType;
+      csv += `"${p1Name}","${rel}","${p2Name}"\n`;
+    });
+    return csv;
+  };
+
+  const buildPrintHtml = (persons: any[], links: any[]) => {
+    const rows = persons
+      .map(
+        (p: any) =>
+          `<tr><td>${p.first_name || ''} ${p.last_name || ''}</td><td>${
+            p.gender === 'male' ? 'H' : p.gender === 'female' ? 'F' : '-'
+          }</td><td>${p.birth_date || ''}</td><td>${p.death_date || ''}</td></tr>`
+      )
+      .join('');
+    const linkRows = links
+      .map((link: any) => {
+        const p1 = persons.find((p: any) => p.id === link.person_id_1);
+        const p2 = persons.find((p: any) => p.id === link.person_id_2);
+        return `<tr><td>${p1 ? `${p1.first_name} ${p1.last_name}` : '?'}</td><td>${
+          link.link_type || ''
+        }</td><td>${p2 ? `${p2.first_name} ${p2.last_name}` : '?'}</td></tr>`;
+      })
+      .join('');
+    return `<!DOCTYPE html><html><head><meta charset="utf-8"/><title>Arbre AÏLA</title>
+      <style>body{font-family:sans-serif;padding:24px;color:#0A1628}h1{color:#1E3A5F}
+      table{border-collapse:collapse;width:100%;margin:16px 0}th,td{border:1px solid #ccc;padding:8px;text-align:left}
+      th{background:#1E3A5F;color:#D4AF37}</style></head><body>
+      <h1>AÏLA — Mon arbre généalogique</h1>
+      <p>Export du ${new Date().toLocaleDateString('fr-FR')} · ${persons.length} personnes · ${links.length} liens</p>
+      <h2>Membres</h2>
+      <table><thead><tr><th>Nom</th><th>Genre</th><th>Naissance</th><th>Décès</th></tr></thead>
+      <tbody>${rows}</tbody></table>
+      <h2>Liens</h2>
+      <table><thead><tr><th>Personne 1</th><th>Relation</th><th>Personne 2</th></tr></thead>
+      <tbody>${linkRows}</tbody></table>
+      </body></html>`;
+  };
+
+  /** Minimal GEDCOM → persons/links via API (no backend import route). */
+  const importGedcomContent = async (content: string) => {
+    const lines = content.replace(/\r\n/g, '\n').split('\n');
+    const individuals: Record<
+      string,
+      { first_name: string; last_name: string; gender: string; birth_date?: string; death_date?: string }
+    > = {};
+    let currentId: string | null = null;
+    let currentTag: string | null = null;
+
+    for (const raw of lines) {
+      const m = raw.match(/^(\d+)\s+(?:@([^@]+)@\s+)?(\S+)(?:\s+(.*))?$/);
+      if (!m) continue;
+      const level = Number(m[1]);
+      const xref = m[2];
+      const tag = m[3];
+      const value = (m[4] || '').trim();
+
+      if (level === 0 && tag === 'INDI' && xref) {
+        currentId = xref;
+        currentTag = 'INDI';
+        individuals[xref] = { first_name: '', last_name: '', gender: 'other' };
+      } else if (level === 0) {
+        currentId = null;
+        currentTag = tag;
+      } else if (currentTag === 'INDI' && currentId && individuals[currentId]) {
+        if (tag === 'NAME') {
+          const nameMatch = value.match(/^([^/]*?)\s*\/([^/]*)\/?/);
+          if (nameMatch) {
+            individuals[currentId].first_name = nameMatch[1].trim() || 'Inconnu';
+            individuals[currentId].last_name = nameMatch[2].trim();
+          } else {
+            individuals[currentId].first_name = value || 'Inconnu';
+          }
+        } else if (tag === 'SEX') {
+          individuals[currentId].gender =
+            value === 'M' ? 'male' : value === 'F' ? 'female' : 'other';
+        } else if (tag === 'BIRT') {
+          currentTag = 'BIRT';
+        } else if (tag === 'DEAT') {
+          currentTag = 'DEAT';
+        }
+      } else if ((currentTag === 'BIRT' || currentTag === 'DEAT') && currentId && tag === 'DATE') {
+        if (currentTag === 'BIRT') individuals[currentId].birth_date = value;
+        if (currentTag === 'DEAT') individuals[currentId].death_date = value;
+        currentTag = 'INDI';
+      }
+    }
+
+    const idMap: Record<string, string> = {};
+    let created = 0;
+    for (const [gedId, person] of Object.entries(individuals)) {
+      if (!person.first_name && !person.last_name) continue;
+      const res = await personsAPI.create({
+        first_name: person.first_name || 'Inconnu',
+        last_name: person.last_name || '',
+        gender: person.gender,
+        birth_date: person.birth_date || null,
+        death_date: person.death_date || null,
+      });
+      idMap[gedId] = res.data.id;
+      created += 1;
+    }
+
+    // Parent links from FAM records
+    let famHusband: string | null = null;
+    let famWife: string | null = null;
+    const famChildren: string[] = [];
+    let inFam = false;
+    let linksCreated = 0;
+
+    const flushFam = async () => {
+      const parents = [famHusband, famWife].filter(Boolean) as string[];
+      for (const childGed of famChildren) {
+        const childId = idMap[childGed];
+        if (!childId) continue;
+        for (const parentGed of parents) {
+          const parentId = idMap[parentGed];
+          if (!parentId) continue;
+          try {
+            await linksAPI.create({
+              person_id_1: parentId,
+              person_id_2: childId,
+              link_type: 'parent',
+            });
+            linksCreated += 1;
+          } catch {
+            // ignore duplicates / validation
+          }
+        }
+      }
+      if (famHusband && famWife && idMap[famHusband] && idMap[famWife]) {
+        try {
+          await linksAPI.create({
+            person_id_1: idMap[famHusband],
+            person_id_2: idMap[famWife],
+            link_type: 'spouse',
+          });
+          linksCreated += 1;
+        } catch {
+          // ignore
+        }
+      }
+    };
+
+    for (const raw of lines) {
+      const m = raw.match(/^(\d+)\s+(?:@([^@]+)@\s+)?(\S+)(?:\s+(.*))?$/);
+      if (!m) continue;
+      const level = Number(m[1]);
+      const tag = m[3];
+      const value = (m[4] || '').trim();
+      if (level === 0 && tag === 'FAM') {
+        if (inFam) await flushFam();
+        inFam = true;
+        famHusband = null;
+        famWife = null;
+        famChildren.length = 0;
+      } else if (level === 0) {
+        if (inFam) await flushFam();
+        inFam = false;
+      } else if (inFam) {
+        const xref = value.replace(/@/g, '');
+        if (tag === 'HUSB') famHusband = xref;
+        if (tag === 'WIFE') famWife = xref;
+        if (tag === 'CHIL') famChildren.push(xref);
+      }
+    }
+    if (inFam) await flushFam();
+
+    return { created, linksCreated };
+  };
+
   const handleExportData = async () => {
     if (!user) {
-      if (Platform.OS === 'web') {
-        window.alert('Créez un compte pour exporter vos données.');
-      } else {
-        Alert.alert('Information', 'Créez un compte pour exporter vos données.');
-      }
+      notify('Information', 'Créez un compte pour exporter vos données.');
       return;
     }
 
     setExporting(true);
     try {
       const response = await gdprAPI.exportData();
-      const message = `Vos données ont été exportées.\n\n- ${response.data.persons?.length || 0} personnes\n- ${response.data.family_links?.length || 0} liens familiaux`;
-      
-      if (Platform.OS === 'web') {
-        window.alert('Export réussi!\n\n' + message);
-      } else {
-        Alert.alert('Export réussi', message, [{ text: 'OK' }]);
-      }
+      const fileName = `aila_rgpd_${new Date().toISOString().slice(0, 10)}.json`;
+      const jsonText = JSON.stringify(response.data, null, 2);
+      await shareTextFile(
+        fileName,
+        jsonText,
+        'application/json',
+        'Exporter mes données RGPD'
+      );
+      notify(
+        'Export réussi',
+        `${response.data.persons?.length || 0} personnes · ${
+          response.data.family_links?.length || response.data.links?.length || 0
+        } liens. Utilisez le menu Partager pour sauvegarder le fichier.`
+      );
     } catch (error) {
       console.error('Export error:', error);
-      if (Platform.OS === 'web') {
-        window.alert('Erreur: Impossible d\'exporter les données.');
-      } else {
-        Alert.alert('Erreur', 'Impossible d\'exporter les données.');
-      }
+      notify('Erreur', 'Impossible d\'exporter les données.');
     } finally {
       setExporting(false);
     }
@@ -358,158 +595,183 @@ export default function ProfileScreen() {
     }
   };
 
-  // Import GEDCOM file
+  // Import GEDCOM file (native document picker + client-side parse)
   const handleImportGedcom = async () => {
-    if (Platform.OS === 'web') {
-      // Create file input
-      const input = document.createElement('input');
-      input.type = 'file';
-      input.accept = '.ged,.gedcom';
-      
-      input.onchange = async (e: any) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        
-        const reader = new FileReader();
-        reader.onload = async (event) => {
-          const content = event.target?.result as string;
-          
-          try {
-            const response = await api.post('/tree/import/gedcom', {
-              gedcom_content: content
-            });
-            
-            window.alert(response.data.message);
-          } catch (error: any) {
-            console.error('Import error:', error);
-            window.alert(error.response?.data?.detail || 'Erreur lors de l\'import');
-          }
-        };
-        reader.readAsText(file);
-      };
-      
-      input.click();
-    } else {
-      Alert.alert('Information', 'L\'import GEDCOM est disponible sur la version web.');
+    if (!user) {
+      notify('Information', 'Connectez-vous pour importer un fichier GEDCOM.');
+      return;
     }
-  };
 
-  // Send tree by email with format choice
-  const handleSendByEmail = async () => {
-    if (Platform.OS === 'web') {
-      // Step 1: Choose format
-      const formatChoice = window.prompt(
-        'Choisissez le format d\'export :\n\n1 - JSON (données brutes)\n2 - PDF (document imprimable)\n3 - Excel/CSV (tableur)\n\nEntrez 1, 2 ou 3 :',
-        '2'
-      );
-      
-      if (!formatChoice) return;
-      
-      let format = 'pdf';
-      let formatName = 'PDF';
-      if (formatChoice === '1') { format = 'json'; formatName = 'JSON'; }
-      else if (formatChoice === '2') { format = 'pdf'; formatName = 'PDF'; }
-      else if (formatChoice === '3') { format = 'csv'; formatName = 'Excel/CSV'; }
-      else {
-        window.alert('Choix invalide. Veuillez entrer 1, 2 ou 3.');
+    try {
+      let content = '';
+      if (Platform.OS === 'web') {
+        content = await new Promise<string>((resolve, reject) => {
+          const input = document.createElement('input');
+          input.type = 'file';
+          input.accept = '.ged,.gedcom,text/plain';
+          input.onchange = async (e: any) => {
+            const file = e.target.files?.[0];
+            if (!file) return reject(new Error('cancelled'));
+            const reader = new FileReader();
+            reader.onload = (event) => resolve(String(event.target?.result || ''));
+            reader.onerror = () => reject(new Error('read failed'));
+            reader.readAsText(file);
+          };
+          input.click();
+        });
+      } else {
+        const result = await DocumentPicker.getDocumentAsync({
+          type: ['*/*', 'text/plain', 'application/octet-stream'],
+          copyToCacheDirectory: true,
+          multiple: false,
+        });
+        if (result.canceled || !result.assets?.[0]) return;
+        content = await FileSystem.readAsStringAsync(result.assets[0].uri);
+      }
+
+      if (!content.trim()) {
+        notify('Erreur', 'Fichier GEDCOM vide.');
         return;
       }
-      
-      // Step 2: Get email addresses
-      const emails = window.prompt(
-        `Envoyer l'arbre au format ${formatName}.\n\nEntrez les adresses email des destinataires (séparées par des virgules) :`,
-        ''
+
+      const { created, linksCreated } = await importGedcomContent(content);
+      notify(
+        'Import réussi',
+        `${created} personne(s) et ${linksCreated} lien(s) ajoutés à votre arbre.`
       );
-      
-      if (!emails) return;
-      
-      // Step 3: Optional message
-      const message = window.prompt(
-        'Ajoutez un message personnalisé (optionnel) :',
-        ''
-      );
-      
-      try {
-        const emailList = emails.split(',').map(e => e.trim()).filter(e => e);
-        
-        if (emailList.length === 0) {
-          window.alert('Veuillez entrer au moins une adresse email.');
-          return;
-        }
-        
-        // Validate email format
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        const invalidEmails = emailList.filter(e => !emailRegex.test(e));
-        if (invalidEmails.length > 0) {
-          window.alert(`Adresses email invalides : ${invalidEmails.join(', ')}`);
-          return;
-        }
-        
-        window.alert('Envoi en cours...');
-        
-        const response = await api.post('/tree/send-email', {
-          recipient_emails: emailList,
-          format: format,
-          message: message || null
-        });
-        
-        window.alert(response.data.message || `Arbre envoyé avec succès au format ${formatName} !`);
-      } catch (error: any) {
-        console.error('Send email error:', error);
-        window.alert(error.response?.data?.detail || 'Erreur lors de l\'envoi. Vérifiez votre connexion.');
-      }
-    } else {
-      Alert.alert(
-        'Envoyer par email',
-        'Choisissez le format :',
-        [
-          { text: 'Annuler', style: 'cancel' },
-          { 
-            text: 'JSON', 
-            onPress: () => sendTreeByEmailMobile('json') 
-          },
-          { 
-            text: 'PDF', 
-            onPress: () => sendTreeByEmailMobile('pdf') 
-          },
-          { 
-            text: 'Excel/CSV', 
-            onPress: () => sendTreeByEmailMobile('csv') 
-          },
-        ]
-      );
+    } catch (error: any) {
+      if (error?.message === 'cancelled') return;
+      console.error('Import error:', error);
+      notify('Erreur', error?.response?.data?.detail || 'Erreur lors de l\'import GEDCOM.');
     }
   };
 
-  // Mobile helper for sending email
-  const sendTreeByEmailMobile = async (format: string) => {
-    Alert.prompt(
-      'Adresses email',
-      'Entrez les adresses email (séparées par des virgules) :',
-      async (emails) => {
-        if (!emails) return;
-        
-        try {
-          const emailList = emails.split(',').map((e: string) => e.trim()).filter((e: string) => e);
-          
-          if (emailList.length === 0) {
-            Alert.alert('Erreur', 'Veuillez entrer au moins une adresse email.');
-            return;
-          }
-          
-          const response = await api.post('/tree/send-email', {
-            recipient_emails: emailList,
-            format: format,
-            message: null
-          });
-          
-          Alert.alert('Succès', response.data.message || 'Arbre envoyé !');
-        } catch (error: any) {
-          Alert.alert('Erreur', error.response?.data?.detail || 'Erreur lors de l\'envoi.');
+  const prepareExportAttachment = async (format: 'json' | 'pdf' | 'csv') => {
+    const date = new Date().toISOString().slice(0, 10);
+    if (format === 'json') {
+      const response = await exportAPI.downloadJSON();
+      const fileName = `aila_tree_${date}.json`;
+      const content = JSON.stringify(response.data, null, 2);
+      if (Platform.OS === 'web') {
+        return { fileName, content, mimeType: 'application/json', uri: '' };
+      }
+      const uri = `${FileSystem.cacheDirectory}${fileName}`;
+      await FileSystem.writeAsStringAsync(uri, content, {
+        encoding: FileSystem.EncodingType.UTF8,
+      });
+      return { fileName, content, mimeType: 'application/json', uri };
+    }
+
+    const [personsRes, linksRes] = await Promise.all([
+      api.get('/persons'),
+      api.get('/links'),
+    ]);
+    const persons = personsRes.data || [];
+    const links = linksRes.data || [];
+
+    if (format === 'csv') {
+      const fileName = `arbre_aila_${date}.csv`;
+      const content = buildCsvExport(persons, links);
+      if (Platform.OS === 'web') {
+        return { fileName, content, mimeType: 'text/csv', uri: '' };
+      }
+      const uri = `${FileSystem.cacheDirectory}${fileName}`;
+      await FileSystem.writeAsStringAsync(uri, content, {
+        encoding: FileSystem.EncodingType.UTF8,
+      });
+      return { fileName, content, mimeType: 'text/csv', uri };
+    }
+
+    // pdf
+    const html = buildPrintHtml(persons, links);
+    if (Platform.OS === 'web') {
+      return {
+        fileName: `arbre_aila_${date}.html`,
+        content: html,
+        mimeType: 'text/html',
+        uri: '',
+      };
+    }
+    const { uri } = await Print.printToFileAsync({ html });
+    return {
+      fileName: `arbre_aila_${date}.pdf`,
+      content: '',
+      mimeType: 'application/pdf',
+      uri,
+    };
+  };
+
+  // Send tree by email — native mail composer with attachment (no web redirect)
+  const handleSendByEmail = async () => {
+    if (!user) {
+      notify('Information', 'Connectez-vous pour envoyer votre arbre.');
+      return;
+    }
+
+    const chooseAndSend = async (format: 'json' | 'pdf' | 'csv') => {
+      try {
+        const attachment = await prepareExportAttachment(format);
+        if (Platform.OS === 'web') {
+          await shareTextFile(
+            attachment.fileName,
+            attachment.content,
+            attachment.mimeType,
+            'Envoyer mon arbre'
+          );
+          notify(
+            'Fichier prêt',
+            'Le fichier a été téléchargé. Joignez-le à un email depuis votre boîte mail.'
+          );
+          return;
         }
-      },
-      'plain-text'
-    );
+
+        const isAvailable = await MailComposer.isAvailableAsync();
+        if (isAvailable && attachment.uri) {
+          await MailComposer.composeAsync({
+            subject: 'Mon arbre généalogique AÏLA',
+            body: 'Voici l’export de mon arbre généalogique depuis AÏLA.',
+            attachments: [attachment.uri],
+          });
+        } else if (attachment.uri) {
+          await Sharing.shareAsync(attachment.uri, {
+            mimeType: attachment.mimeType,
+            dialogTitle: 'Envoyer mon arbre AÏLA',
+          });
+        } else {
+          notify('Erreur', 'Impossible de préparer le fichier.');
+        }
+      } catch (error: any) {
+        console.error('Send email error:', error);
+        notify('Erreur', error?.message || 'Erreur lors de la préparation de l\'email.');
+      }
+    };
+
+    if (Platform.OS === 'web') {
+      const formatChoice = window.prompt(
+        'Format à joindre :\n1 - JSON\n2 - PDF/HTML\n3 - Excel/CSV\n\nEntrez 1, 2 ou 3 :',
+        '2'
+      );
+      if (!formatChoice) return;
+      const map: Record<string, 'json' | 'pdf' | 'csv'> = {
+        '1': 'json',
+        '2': 'pdf',
+        '3': 'csv',
+      };
+      const format = map[formatChoice];
+      if (!format) {
+        notify('Erreur', 'Choix invalide.');
+        return;
+      }
+      await chooseAndSend(format);
+      return;
+    }
+
+    Alert.alert('Envoyer par email', 'Choisissez le format à joindre :', [
+      { text: 'Annuler', style: 'cancel' },
+      { text: 'JSON', onPress: () => chooseAndSend('json') },
+      { text: 'PDF', onPress: () => chooseAndSend('pdf') },
+      { text: 'Excel/CSV', onPress: () => chooseAndSend('csv') },
+    ]);
   };
 
   // Build tree structure using same algorithm as main tree display
@@ -710,104 +972,99 @@ export default function ProfileScreen() {
     return { nodes, connections, width: maxX, height: maxY };
   };
 
-  // Export PDF - Visual Tree
+  // Export PDF — native Print + share sheet (no web redirect)
   const handlePrintPDF = async () => {
-    if (Platform.OS !== 'web') {
-      Alert.alert('Information', 'L\'impression PDF est disponible sur la version web.');
-      return;
-    }
-    
     if (!user) {
-      window.alert('Veuillez vous connecter pour exporter votre arbre.');
+      notify('Information', 'Veuillez vous connecter pour exporter votre arbre.');
       return;
     }
-    
-    // Redirect to tree page with print mode
-    // This will show the exact same tree as displayed
-    const printUrl = `${window.location.origin}/(tabs)/tree?print=true`;
-    
-    // Show info message
-    window.alert(
-      '📄 Pour imprimer votre arbre :\n\n' +
-      '1. Vous allez être redirigé vers la page Arbre\n' +
-      '2. Ajustez le zoom selon vos besoins\n' +
-      '3. Utilisez Ctrl+P (ou Cmd+P sur Mac) pour imprimer\n\n' +
-      'Conseil : Choisissez "Paysage" dans les options d\'impression pour un meilleur rendu.'
-    );
-    
-    // Navigate to tree tab
-    router.push('/(tabs)/tree');
-  };
 
-  // Export Excel/CSV
-  const handleExportExcel = async () => {
-    if (Platform.OS !== 'web') {
-      Alert.alert('Information', 'L\'export Excel est disponible sur la version web.');
-      return;
-    }
-    
-    if (!user) {
-      window.alert('Veuillez vous connecter pour exporter votre arbre.');
-      return;
-    }
-    
-    setExportingExcel(true);
+    setExportingPDF(true);
     try {
-      console.log('[Export Excel] Fetching data...');
-      
-      // Fetch data - Note: backend uses /links not /family-links
       const [personsRes, linksRes] = await Promise.all([
         api.get('/persons'),
-        api.get('/links')
+        api.get('/links'),
       ]);
-      
-      console.log('[Export Excel] Data received:', personsRes.data?.length, 'persons', linksRes.data?.length, 'links');
-      
       const persons = personsRes.data || [];
       const links = linksRes.data || [];
-      
       if (persons.length === 0) {
-        window.alert('Aucune personne dans votre arbre à exporter.\n\nAjoutez d\'abord des membres à votre arbre généalogique.');
-        setExportingExcel(false);
+        notify('Information', 'Aucune personne dans votre arbre à exporter.');
         return;
       }
-      
-      // Generate CSV with BOM for Excel
-      let csv = '\uFEFF'; // UTF-8 BOM
-      csv += 'Prénom,Nom,Genre,Date de naissance,Date de décès,Lieu de naissance,Profession,Notes\n';
-      
-      persons.forEach((p: any) => {
-        csv += `"${p.first_name || ''}","${p.last_name || ''}","${p.gender === 'male' ? 'Homme' : p.gender === 'female' ? 'Femme' : 'Autre'}","${p.birth_date || ''}","${p.death_date || ''}","${p.birth_place || ''}","${p.occupation || ''}","${(p.notes || '').replace(/"/g, '""')}"\n`;
-      });
-      
-      csv += '\n\nLiens familiaux\nPersonne 1,Relation,Personne 2\n';
-      
-      links.forEach((link: any) => {
-        const p1 = persons.find((p: any) => p.id === link.person_id_1);
-        const p2 = persons.find((p: any) => p.id === link.person_id_2);
-        const p1Name = p1 ? `${p1.first_name} ${p1.last_name}` : 'Inconnu';
-        const p2Name = p2 ? `${p2.first_name} ${p2.last_name}` : 'Inconnu';
-        const linkType = link.link_type || link.relationship_type || 'autre';
-        const rel = linkType === 'parent' ? 'Parent de' : linkType === 'spouse' ? 'Conjoint(e)' : linkType === 'sibling' ? 'Frère/Sœur' : linkType;
-        csv += `"${p1Name}","${rel}","${p2Name}"\n`;
-      });
-      
-      // Download
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `arbre_aila_${new Date().toISOString().split('T')[0]}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      window.URL.revokeObjectURL(url);
-      
-      window.alert('Fichier Excel/CSV téléchargé avec succès !');
+
+      const html = buildPrintHtml(persons, links);
+
+      if (Platform.OS === 'web') {
+        const w = window.open('', '_blank');
+        if (w) {
+          w.document.write(html);
+          w.document.close();
+          w.focus();
+          w.print();
+        } else {
+          notify(
+            'Impression',
+            'Autorisez les pop-ups, ou ouvrez l’onglet Arbre puis Ctrl+P / Cmd+P.'
+          );
+          router.push('/(tabs)/tree');
+        }
+        return;
+      }
+
+      const { uri } = await Print.printToFileAsync({ html });
+      if (await Sharing.isAvailableAsync()) {
+        await Sharing.shareAsync(uri, {
+          mimeType: 'application/pdf',
+          dialogTitle: 'Imprimer / partager mon arbre AÏLA',
+          UTI: 'com.adobe.pdf',
+        });
+      } else {
+        await Print.printAsync({ uri });
+      }
+    } catch (error: any) {
+      console.error('PDF export error:', error);
+      notify('Erreur', error?.message || 'Impossible de générer le PDF.');
+    } finally {
+      setExportingPDF(false);
+    }
+  };
+
+  // Export Excel/CSV — works on native via share sheet
+  const handleExportExcel = async () => {
+    if (!user) {
+      notify('Information', 'Veuillez vous connecter pour exporter votre arbre.');
+      return;
+    }
+
+    setExportingExcel(true);
+    try {
+      const [personsRes, linksRes] = await Promise.all([
+        api.get('/persons'),
+        api.get('/links'),
+      ]);
+      const persons = personsRes.data || [];
+      const links = linksRes.data || [];
+
+      if (persons.length === 0) {
+        notify(
+          'Information',
+          'Aucune personne dans votre arbre à exporter.\nAjoutez d’abord des membres.'
+        );
+        return;
+      }
+
+      const csv = buildCsvExport(persons, links);
+      const fileName = `arbre_aila_${new Date().toISOString().slice(0, 10)}.csv`;
+      await shareTextFile(fileName, csv, 'text/csv', 'Exporter Excel / CSV');
+      if (Platform.OS === 'web') {
+        notify('Succès', 'Fichier Excel/CSV téléchargé.');
+      }
     } catch (error: any) {
       console.error('[Export Excel] Error:', error);
-      console.error('[Export Excel] Response:', error.response?.data);
-      window.alert('Erreur lors de l\'export.\n\n' + (error.response?.data?.detail || error.message || 'Vérifiez votre connexion.'));
+      notify(
+        'Erreur',
+        error?.response?.data?.detail || error?.message || 'Vérifiez votre connexion.'
+      );
     } finally {
       setExportingExcel(false);
     }

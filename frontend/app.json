@@ -75,6 +75,7 @@
     },
     "plugins": [
       "expo-router",
+      "expo-mail-composer",
       [
         "expo-splash-screen",
         {
