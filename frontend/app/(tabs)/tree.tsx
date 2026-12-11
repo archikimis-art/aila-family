@@ -50,9 +50,10 @@ import AdBanner from '@/components/AdBanner';
 import ExcelImport from '@/components/ExcelImport';
 import { useTranslation } from 'react-i18next';
 
-// Import conditionnel pour le web
+// Import conditionnel : web = react-zoom-pan-pinch, natif = ZoomableView
 let TransformWrapper: any = null;
 let TransformComponent: any = null;
+let ReactNativeZoomableView: any = null;
 if (Platform.OS === 'web') {
   try {
     const zoomPanPinch = require('react-zoom-pan-pinch');
@@ -60,6 +61,12 @@ if (Platform.OS === 'web') {
     TransformComponent = zoomPanPinch.TransformComponent;
   } catch (e) {
     console.log('react-zoom-pan-pinch not available');
+  }
+} else {
+  try {
+    ReactNativeZoomableView = require('@openspacelabs/react-native-zoomable-view').ReactNativeZoomableView;
+  } catch (e) {
+    console.log('react-native-zoomable-view not available');
   }
 }
 
@@ -478,54 +485,7 @@ export default function TreeScreen() {
     }
   }, [sharedOwnerId, sharedOwnerName, user]);
 
-  // Handle invitation acceptance
-  useEffect(() => {
-    const handleInvite = async () => {
-      if (inviteToken && user) {
-        try {
-          const { collaboratorsAPI } = await import('@/services/api');
-          const response = await collaboratorsAPI.acceptInvitation(inviteToken);
-          const data = response.data;
-          
-          setInviteMessage(`✅ Invitation acceptée ! Vous pouvez maintenant voir l'arbre de ${data.tree_owner_name}`);
-          setSharedTreeOwner({
-            id: data.tree_owner_id,
-            name: data.tree_owner_name,
-            role: data.role
-          });
-          
-          // Load the shared tree
-          const treeResponse = await collaboratorsAPI.getSharedTree(data.tree_owner_id);
-          setPersons(treeResponse.data.persons || []);
-          setLinks(treeResponse.data.links || []);
-          setLoading(false);
-          
-          // Clear the invite message after 5 seconds
-          setTimeout(() => setInviteMessage(null), 5000);
-        } catch (error: any) {
-          console.error('Error accepting invite:', error);
-          const message = error.response?.data?.detail || 'Erreur lors de l\'acceptation de l\'invitation';
-          setInviteMessage(`❌ ${message}`);
-          setTimeout(() => setInviteMessage(null), 5000);
-          // Load normal data
-          loadData();
-        }
-      } else {
-        loadData();
-      }
-    };
-    
-    handleInvite();
-  }, [inviteToken, user]);
-
-  useEffect(() => {
-    // Don't load user's own data if viewing a shared tree
-    if (!inviteToken && !sharedOwnerId) {
-      loadData();
-    }
-  }, [isPreviewMode, sharedOwnerId]);
-
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     try {
       // ============================================================================
       // PREVIEW MODE: Use PreviewContext to manage data
@@ -573,37 +533,106 @@ export default function TreeScreen() {
       console.log('[SECURITY] User mode - exiting preview, loading user data');
       await exitPreviewMode();
       
-      // Load from cache first for instant display
-      if (user) {
-        const cachedData = await loadFromCache();
-        if (cachedData && cachedData.persons.length > 0) {
-          log('[LOAD] Displaying cached data instantly');
-          setUserPersons(cachedData.persons);
-          setUserLinks(cachedData.links);
-          setIsFromCache(true);
-          setLoading(false);
-        }
-        
-        // Then fetch fresh data
-        log('[LOAD] Fetching fresh data from server...');
-        const response = await treeAPI.getTree();
-        const freshPersons = response.data.persons || [];
-        const freshLinks = response.data.links || [];
-        
-        setUserPersons(freshPersons);
-        setUserLinks(freshLinks);
-        setIsFromCache(false);
-        
-        await saveToCache({ persons: freshPersons, links: freshLinks });
-        log('[LOAD] Fresh data loaded and cached');
+      // Wait for auth before fetching — otherwise the tree stays empty forever
+      if (!user) {
+        log('[LOAD] No user yet — skip fetch');
+        return;
       }
-    } catch (error) {
+
+      // Ensure Authorization header is present (race after login on native)
+      const storedToken = await AsyncStorage.getItem('auth_token');
+      if (storedToken) {
+        api.defaults.headers.common['Authorization'] = `Bearer ${storedToken}`;
+      }
+
+      // Load from cache first for instant display
+      const cachedData = await loadFromCache();
+      if (cachedData && cachedData.persons.length > 0) {
+        log('[LOAD] Displaying cached data instantly');
+        setUserPersons(cachedData.persons);
+        setUserLinks(cachedData.links);
+        setIsFromCache(true);
+        setLoading(false);
+      }
+      
+      // Then fetch fresh data
+      log('[LOAD] Fetching fresh data from server...');
+      const response = await treeAPI.getTree();
+      const freshPersons = response.data.persons || [];
+      const freshLinks = response.data.links || [];
+      
+      setUserPersons(freshPersons);
+      setUserLinks(freshLinks);
+      setIsFromCache(false);
+      
+      await saveToCache({ persons: freshPersons, links: freshLinks });
+      log('[LOAD] Fresh data loaded and cached:', freshPersons.length, 'persons');
+    } catch (error: any) {
       console.error('Error loading tree:', error);
+      const detail = error?.response?.data?.detail || error?.message || 'Erreur de chargement';
+      if (Platform.OS !== 'web') {
+        Alert.alert('Arbre', `Impossible de charger l'arbre : ${detail}`);
+      }
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  };
+  }, [
+    isPreviewMode,
+    user,
+    previewPersons.length,
+    contextPreviewToken,
+    enterPreviewMode,
+    exitPreviewMode,
+    setPreviewData,
+  ]);
+
+  // Handle invitation acceptance
+  useEffect(() => {
+    const handleInvite = async () => {
+      if (inviteToken && user) {
+        try {
+          const { collaboratorsAPI } = await import('@/services/api');
+          const response = await collaboratorsAPI.acceptInvitation(inviteToken);
+          const data = response.data;
+          
+          setInviteMessage(`✅ Invitation acceptée ! Vous pouvez maintenant voir l'arbre de ${data.tree_owner_name}`);
+          setSharedTreeOwner({
+            id: data.tree_owner_id,
+            name: data.tree_owner_name,
+            role: data.role
+          });
+          
+          // Load the shared tree
+          const treeResponse = await collaboratorsAPI.getSharedTree(data.tree_owner_id);
+          setPersons(treeResponse.data.persons || []);
+          setLinks(treeResponse.data.links || []);
+          setLoading(false);
+          
+          // Clear the invite message after 5 seconds
+          setTimeout(() => setInviteMessage(null), 5000);
+        } catch (error: any) {
+          console.error('Error accepting invite:', error);
+          const message = error.response?.data?.detail || 'Erreur lors de l\'acceptation de l\'invitation';
+          setInviteMessage(`❌ ${message}`);
+          setTimeout(() => setInviteMessage(null), 5000);
+          // Load normal data
+          loadData();
+        }
+      } else if (!inviteToken) {
+        loadData();
+      }
+    };
+    
+    handleInvite();
+  }, [inviteToken, user, loadData]);
+
+  useEffect(() => {
+    // Don't load user's own data if viewing a shared tree
+    if (!inviteToken && !sharedOwnerId) {
+      loadData();
+    }
+  }, [isPreviewMode, sharedOwnerId, inviteToken, loadData]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -2065,9 +2094,10 @@ export default function TreeScreen() {
   };
 
   // ============================================================================
-  // ZOOM & PAN - WEB SOLUTION avec react-zoom-pan-pinch
+  // ZOOM & PAN — web: react-zoom-pan-pinch | native: ZoomableView
   // ============================================================================
   const transformRef = useRef<any>(null);
+  const zoomableRef = useRef<any>(null);
 
   const MIN_ZOOM = 0.1;
   const MAX_ZOOM = 5;
@@ -2076,6 +2106,9 @@ export default function TreeScreen() {
   const resetToCenter = useCallback(() => {
     if (Platform.OS === 'web' && transformRef.current) {
       transformRef.current.resetTransform();
+    } else if (zoomableRef.current) {
+      zoomableRef.current.zoomTo(1);
+      zoomableRef.current.moveTo(0, 0);
     }
   }, []);
 
@@ -2091,6 +2124,9 @@ export default function TreeScreen() {
     
     if (Platform.OS === 'web' && transformRef.current) {
       transformRef.current.setTransform(0, 0, optimalScale);
+    } else if (zoomableRef.current) {
+      zoomableRef.current.zoomTo(optimalScale);
+      zoomableRef.current.moveTo(0, 0);
     }
   }, [svgWidth, svgHeight]);
 
@@ -2098,12 +2134,16 @@ export default function TreeScreen() {
   const zoomIn = useCallback(() => {
     if (Platform.OS === 'web' && transformRef.current) {
       transformRef.current.zoomIn(0.5);
+    } else if (zoomableRef.current) {
+      zoomableRef.current.zoomBy(0.25);
     }
   }, []);
 
   const zoomOut = useCallback(() => {
     if (Platform.OS === 'web' && transformRef.current) {
       transformRef.current.zoomOut(0.5);
+    } else if (zoomableRef.current) {
+      zoomableRef.current.zoomBy(-0.25);
     }
   }, []);
 
@@ -2395,31 +2435,48 @@ export default function TreeScreen() {
                   />
                 </TransformComponent>
               </TransformWrapper>
-            ) : (
-              <ScrollView 
+            ) : ReactNativeZoomableView ? (
+              // Native: ZoomableView — nested ScrollViews collapse to 0 height on Android
+              <ReactNativeZoomableView
+                ref={zoomableRef}
                 style={{ flex: 1 }}
-                contentContainerStyle={{ minWidth: svgWidth, minHeight: svgHeight }}
-                horizontal={true}
-                showsHorizontalScrollIndicator={true}
-                showsVerticalScrollIndicator={true}
+                maxZoom={MAX_ZOOM}
+                minZoom={MIN_ZOOM}
+                zoomStep={0.25}
+                initialZoom={1}
+                bindToBorders={false}
+                contentWidth={svgWidth}
+                contentHeight={svgHeight}
+                doubleTapDelay={5000}
+                animatePin={false}
+              >
+                <TreeSvgContent 
+                  svgWidth={svgWidth}
+                  svgHeight={svgHeight}
+                  connections={connections}
+                  nodes={nodes}
+                  getGenderColor={getGenderColor}
+                  handlePersonPress={handlePersonPress}
+                  handlePersonDoublePress={handlePersonDoublePress}
+                />
+              </ReactNativeZoomableView>
+            ) : (
+              <ScrollView
+                style={{ flex: 1 }}
+                contentContainerStyle={{ width: svgWidth, height: svgHeight }}
                 maximumZoomScale={MAX_ZOOM}
                 minimumZoomScale={MIN_ZOOM}
                 bouncesZoom={true}
               >
-                <ScrollView
-                  nestedScrollEnabled={true}
-                  showsVerticalScrollIndicator={true}
-                >
-                  <TreeSvgContent 
-                    svgWidth={svgWidth}
-                    svgHeight={svgHeight}
-                    connections={connections}
-                    nodes={nodes}
-                    getGenderColor={getGenderColor}
-                    handlePersonPress={handlePersonPress}
-                    handlePersonDoublePress={handlePersonDoublePress}
-                  />
-                </ScrollView>
+                <TreeSvgContent 
+                  svgWidth={svgWidth}
+                  svgHeight={svgHeight}
+                  connections={connections}
+                  nodes={nodes}
+                  getGenderColor={getGenderColor}
+                  handlePersonPress={handlePersonPress}
+                  handlePersonDoublePress={handlePersonDoublePress}
+                />
               </ScrollView>
             )}
 
