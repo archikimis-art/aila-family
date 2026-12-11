@@ -1,7 +1,7 @@
-AILA Mobile Native — preview APK (JSON export share)
-Build ID: 1b108bd7-c9be-4f81-983d-c577fbbb707c
+AILA Mobile Native — preview APK (RGPD native exports)
+Build ID: bdbf0c35-017f-4678-bb50-f3ac99b62116
 Status: FINISHED
-Créé: 2026-12-11 12:44:30 Europe/Paris
-Terminé: 2026-12-11 12:59:03 Europe/Paris
-Page: https://expo.dev/accounts/kimi93/projects/aila-family/builds/1b108bd7-c9be-4f81-983d-c577fbbb707c
-APK: https://expo.dev/artifacts/eas/0WNExw8j-9YGKvZjDuoRJdOculcMzUlgH8CNjNoqU2Q.apk
+Créé: 2026-12-11 13:01:56 Europe/Paris
+Terminé: 2026-12-11 13:16:32 Europe/Paris
+Page: https://expo.dev/accounts/kimi93/projects/aila-family/builds/bdbf0c35-017f-4678-bb50-f3ac99b62116
+APK: https://expo.dev/artifacts/eas/zqIO0sXT8Z5itcF0XoeS4bEIlgnlhHwNYQrdLPa-NVQ.apk
