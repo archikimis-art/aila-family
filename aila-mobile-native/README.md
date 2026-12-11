@@ -32,8 +32,8 @@ Le script lance EAS avec le profil `aila-mobile-native-preview`, puis propose de
 
 ## Dernier APK preview
 
-- Build réussi : https://expo.dev/accounts/kimi93/projects/aila-family/builds/2d151e4d-1f81-4d7d-b084-6858cd102370
-- Téléchargement APK : https://expo.dev/artifacts/eas/yCiVWywclVn99lEXpUDZm8EpfNtDpjmZ2FQ6iien3bY.apk
+- Build réussi : https://expo.dev/accounts/kimi93/projects/aila-family/builds/420b7b99-38cf-4a22-a17c-7fcbc3a05fea
+- Téléchargement APK : https://expo.dev/artifacts/eas/DrTocRqr7xWj1vG6NCGGXA0vdyenL5XZAsSc_TX5L7Q.apk
 - Copie locale (gitignore) : `builds/AILA-Mobile-Native-preview.apk`
 - Infos : `builds/BUILD_INFO.txt`
 
