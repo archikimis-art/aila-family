@@ -1,7 +1,7 @@
 import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { View, Text, StyleSheet, Dimensions, TouchableOpacity, Share, Platform, Alert, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/context/AuthContext';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -22,10 +22,13 @@ export default function WelcomeScreen() {
   const { t } = useTranslation();
   const { loading } = useAuth();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [showInstallButton, setShowInstallButton] = useState(false);
   const [showBackground, setShowBackground] = useState(false);
   const [fromTikTok, setFromTikTok] = useState(false);
+  // Edge-to-edge Android: keep bottom actions above system nav
+  const bottomBarPadding = Math.max(insets.bottom, Platform.OS === 'ios' ? 20 : 12);
 
   // Capture UTM params and check if from TikTok
   useEffect(() => {
@@ -143,31 +146,47 @@ export default function WelcomeScreen() {
   };
 
   const shareApp = async () => {
+    const shareUrl = 'https://www.aila.family';
+    const shareTitle = t('home.shareTitle');
     const shareMessage = t('home.shareMessage');
-    
+    const messageWithUrl = shareMessage.includes(shareUrl)
+      ? shareMessage
+      : `${shareMessage}\n${shareUrl}`;
+
     try {
       if (Platform.OS === 'web') {
         // Web Share API
-        if (navigator.share) {
+        if (typeof navigator !== 'undefined' && navigator.share) {
           await navigator.share({
-            title: t('home.shareTitle'),
+            title: shareTitle,
             text: shareMessage,
-            url: 'https://www.aila.family',
+            url: shareUrl,
           });
-        } else {
-          // Fallback: copy to clipboard
-          await navigator.clipboard.writeText(shareMessage);
+        } else if (typeof navigator !== 'undefined' && navigator.clipboard) {
+          await navigator.clipboard.writeText(messageWithUrl);
           window.alert(t('home.linkCopied'));
         }
       } else {
-        // Mobile Share
-        await Share.share({
-          message: shareMessage,
-          title: t('home.shareTitle'),
-        });
+        // Android ignores `url` — put link in message. iOS can use both.
+        await Share.share(
+          Platform.OS === 'ios'
+            ? { message: shareMessage, url: shareUrl, title: shareTitle }
+            : { message: messageWithUrl, title: shareTitle },
+          { dialogTitle: shareTitle }
+        );
       }
-    } catch (error) {
+    } catch (error: any) {
+      // User dismissed the sheet — not an error
+      if (
+        error?.message === 'User did not share' ||
+        error?.name === 'AbortError'
+      ) {
+        return;
+      }
       console.log('Share error:', error);
+      if (Platform.OS !== 'web') {
+        Alert.alert(shareTitle, messageWithUrl);
+      }
     }
   };
 
@@ -359,8 +378,8 @@ export default function WelcomeScreen() {
               </TouchableOpacity>
             </View>
             
-            {/* Spacer for bottom bar */}
-            <View style={styles.bottomSpacer} />
+            {/* Spacer for bottom bar + system nav */}
+            <View style={[styles.bottomSpacer, { height: 72 + bottomBarPadding }]} />
           </View>
         </SafeAreaView>
       </ScrollView>
@@ -378,13 +397,18 @@ export default function WelcomeScreen() {
           borderTopColor: '#2D4A6F',
           alignItems: 'center',
           zIndex: 100,
+          elevation: 100,
+          paddingBottom: bottomBarPadding,
         }}>
-        <View style={styles.adBannerContent}>
+        <View style={[styles.adBannerContent, { paddingBottom: 12 }]}>
           {/* Bouton Partager */}
           <TouchableOpacity 
             style={styles.adShareButton}
             onPress={shareApp}
             activeOpacity={0.7}
+            hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel={t('nav.share')}
           >
             <Ionicons name="share-social-outline" size={18} color="#D4AF37" />
             <Text style={styles.adShareButtonText}>{t('nav.share')}</Text>
@@ -407,6 +431,7 @@ export default function WelcomeScreen() {
             style={styles.adPremiumButton}
             onPress={() => router.push('/pricing')}
             activeOpacity={0.7}
+            hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
           >
             <Ionicons name="star" size={14} color="#D4AF37" />
             <Text style={styles.adPremiumButtonText}>{t('nav.premium')}</Text>
@@ -700,9 +725,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 12,
+    paddingTop: 12,
+    paddingBottom: 12,
     paddingHorizontal: 16,
-    paddingBottom: Platform.OS === 'ios' ? 28 : 12,
     maxWidth: 400, // Largeur max comme sur mobile
     width: '100%',
   },

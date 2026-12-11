@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Tabs, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Platform, View, Text, StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -15,7 +16,16 @@ const isAndroidWebView = Platform.OS === 'web' && typeof navigator !== 'undefine
 export default function TabsLayout() {
   const { t } = useTranslation();
   const params = useLocalSearchParams();
+  const insets = useSafeAreaInsets();
   const [isPreviewMode, setIsPreviewMode] = useState(false);
+  const tabBottomPad = isAndroidWebView
+    ? 48
+    : Platform.OS === 'ios'
+      ? Math.max(insets.bottom, 20)
+      : Platform.OS === 'android'
+        ? Math.max(insets.bottom, 8)
+        : 0;
+  const tabBarHeight = Platform.OS === 'web' ? 52 : 52 + tabBottomPad;
   
   // SECURITY: Track preview mode globally via AsyncStorage
   useEffect(() => {
@@ -56,10 +66,10 @@ export default function TabsLayout() {
             backgroundColor: '#0A1628',
             borderTopColor: '#1A2F4A',
             borderTopWidth: 1,
-            height: Platform.OS === 'ios' ? 88 : 52,
+            height: tabBarHeight,
             minHeight: Platform.OS === 'web' ? 52 : undefined,
             maxHeight: Platform.OS === 'web' ? 52 : undefined,
-            paddingBottom: isAndroidWebView ? 48 : Platform.OS === 'ios' ? 28 : 0,
+            paddingBottom: tabBottomPad,
             paddingTop: Platform.OS === 'ios' ? 0 : 2,
           },
           tabBarActiveTintColor: '#D4AF37',
