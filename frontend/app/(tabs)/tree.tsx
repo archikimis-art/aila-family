@@ -38,7 +38,7 @@ import {
   TextInput,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Line, Circle, G, Text as SvgText, Rect, Defs, LinearGradient, Stop, Path } from 'react-native-svg';
 import { useAuth } from '@/context/AuthContext';
@@ -310,7 +310,8 @@ export default function TreeScreen() {
     previewToken: contextPreviewToken,
     enterPreviewMode,
     exitPreviewMode,
-    setPreviewData
+    setPreviewData,
+    syncFromStorage,
   } = require('@/context/PreviewContext').usePreview();
   
   // URL param is the ONLY source of truth for preview mode
@@ -495,12 +496,19 @@ export default function TreeScreen() {
         
         // Enter preview mode in context
         await enterPreviewMode();
-        
-        // If context already has data, use it
-        if (previewPersons.length > 0) {
-          console.log('[SECURITY] Using existing preview data from context:', previewPersons.length, 'persons');
-          setPreviewToken(contextPreviewToken);
+
+        // Always re-sync from AsyncStorage first (picks up deletes/edits from person screen)
+        await syncFromStorage();
+        const storedPersonsRaw = await AsyncStorage.getItem('preview_persons');
+        const storedCount = storedPersonsRaw ? JSON.parse(storedPersonsRaw).length : 0;
+
+        if (storedCount > 0) {
+          console.log('[SECURITY] Preview synced from storage:', storedCount, 'persons');
+          const token =
+            (await AsyncStorage.getItem('preview_token')) || contextPreviewToken;
+          setPreviewToken(token);
           setLoading(false);
+          setRefreshing(false);
           return;
         }
         
@@ -520,6 +528,9 @@ export default function TreeScreen() {
           }
         } catch (e: any) {
           console.error('[SECURITY] Failed to create demo session:', e);
+          if (Platform.OS !== 'web') {
+            Alert.alert('Aperçu', 'Impossible de charger la démo. Vérifiez votre connexion.');
+          }
         }
         
         setLoading(false);
@@ -580,11 +591,11 @@ export default function TreeScreen() {
   }, [
     isPreviewMode,
     user,
-    previewPersons.length,
     contextPreviewToken,
     enterPreviewMode,
     exitPreviewMode,
     setPreviewData,
+    syncFromStorage,
   ]);
 
   // Handle invitation acceptance
@@ -634,37 +645,63 @@ export default function TreeScreen() {
     }
   }, [isPreviewMode, sharedOwnerId, inviteToken, loadData]);
 
+  // Reload whenever the tree screen regains focus (after delete/edit/add)
+  useFocusEffect(
+    useCallback(() => {
+      if (!inviteToken && !sharedOwnerId) {
+        loadData();
+      }
+    }, [inviteToken, sharedOwnerId, loadData])
+  );
+
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     setIsFromCache(false);
     try {
       if (isPreviewMode) {
-        // SECURITY: On refresh in preview mode, create fresh demo session
+        // Preview refresh: new demo session (reset), falling back to storage sync
         console.log('[SECURITY] Refresh: Creating fresh demo session...');
-        
-        const response = await previewAPI.createDemoSession();
-        const token = response.data.session_token;
-        if (token) {
-          const demoPersons = response.data.persons || [];
-          const demoLinks = response.data.links || [];
-          await setPreviewData(demoPersons, demoLinks, token);
-          setPreviewToken(token);
+        try {
+          const response = await previewAPI.createDemoSession();
+          const token = response.data.session_token;
+          if (token) {
+            const demoPersons = response.data.persons || [];
+            const demoLinks = response.data.links || [];
+            await setPreviewData(demoPersons, demoLinks, token);
+            setPreviewToken(token);
+          } else {
+            await syncFromStorage();
+          }
+        } catch (e) {
+          console.error('[SECURITY] Demo refresh failed, syncing storage', e);
+          await syncFromStorage();
+          if (Platform.OS !== 'web') {
+            Alert.alert(
+              'Actualisation',
+              'Impossible de recharger la démo. Affichage des données locales.'
+            );
+          }
         }
       } else if (user) {
+        await AsyncStorage.removeItem(CACHE_KEYS.TREE_DATA);
+        await AsyncStorage.removeItem(CACHE_KEYS.TREE_TIMESTAMP);
         const response = await treeAPI.getTree();
         const freshPersons = response.data.persons || [];
         const freshLinks = response.data.links || [];
         setUserPersons(freshPersons);
         setUserLinks(freshLinks);
-        // Update cache
         await saveToCache({ persons: freshPersons, links: freshLinks });
       }
     } catch (error) {
       console.error('Error refreshing tree:', error);
+      if (Platform.OS !== 'web') {
+        Alert.alert('Actualisation', 'Échec du rechargement. Réessayez.');
+      }
     } finally {
       setRefreshing(false);
+      setLoading(false);
     }
-  }, [isPreviewMode, user]);
+  }, [isPreviewMode, user, setPreviewData, syncFromStorage]);
 
   // ============================================================================
   // AUTO-SAVE CACHE: When persons or links change, save to cache (USER MODE ONLY)

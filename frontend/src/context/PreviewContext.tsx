@@ -34,6 +34,8 @@ interface PreviewContextType {
   enterPreviewMode: () => Promise<void>;
   exitPreviewMode: () => Promise<void>;
   setPreviewData: (persons: Person[], links: FamilyLink[], token: string) => Promise<void>;
+  /** Re-read AsyncStorage into React state (after delete/edit on another screen). */
+  syncFromStorage: () => Promise<void>;
 }
 
 const PreviewContext = createContext<PreviewContextType | undefined>(undefined);
@@ -115,6 +117,19 @@ export function PreviewProvider({ children }: { children: ReactNode }) {
     setPreviewLinks(links);
   }, []);
 
+  const syncFromStorage = useCallback(async () => {
+    const token = await AsyncStorage.getItem(PREVIEW_TOKEN_KEY);
+    const personsStr = await AsyncStorage.getItem(PREVIEW_PERSONS_KEY);
+    const linksStr = await AsyncStorage.getItem(PREVIEW_LINKS_KEY);
+    console.log(
+      '[PreviewContext] syncFromStorage persons=',
+      personsStr ? JSON.parse(personsStr).length : 0
+    );
+    setPreviewToken(token);
+    setPreviewPersons(personsStr ? JSON.parse(personsStr) : []);
+    setPreviewLinks(linksStr ? JSON.parse(linksStr) : []);
+  }, []);
+
   return (
     <PreviewContext.Provider
       value={{
@@ -126,6 +141,7 @@ export function PreviewProvider({ children }: { children: ReactNode }) {
         enterPreviewMode,
         exitPreviewMode,
         setPreviewData,
+        syncFromStorage,
       }}
     >
       {children}

@@ -17,6 +17,7 @@ import { useTranslation } from 'react-i18next';
 import { personsAPI, linksAPI, previewAPI } from '@/services/api';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import ConfirmDialog from '@/components/ConfirmDialog';
+import { usePreview } from '@/context/PreviewContext';
 
 // Keys for AsyncStorage - must match tree.tsx exactly
 const PREVIEW_TOKEN_KEY = 'preview_token';
@@ -94,6 +95,7 @@ export default function PersonDetailScreen() {
   const personId = params.id as string;
   const isPreviewMode = params.preview === 'true';
   const startInEditMode = params.edit === 'true';
+  const { setPreviewData, previewToken: contextPreviewToken } = usePreview();
   
   // State to hold the actual preview token
   const [previewToken, setPreviewToken] = useState<string | null>(null);
@@ -238,34 +240,37 @@ export default function PersonDetailScreen() {
     setDeleting(true);
     try {
       if (isPreviewMode) {
-        // Delete from local AsyncStorage (preview mode)
+        // Delete from local AsyncStorage + PreviewContext (UI source of truth)
         console.log('[PersonDetail] Deleting from preview mode - personId:', personId);
         
-        // Get current data from AsyncStorage
         const storedPersons = await AsyncStorage.getItem(PREVIEW_PERSONS_KEY);
         const storedLinks = await AsyncStorage.getItem(PREVIEW_LINKS_KEY);
-        
-        if (storedPersons) {
-          const persons = JSON.parse(storedPersons);
-          const links = storedLinks ? JSON.parse(storedLinks) : [];
-          
-          // Remove the person
-          const updatedPersons = persons.filter((p: Person) => p.id !== personId);
-          // Remove all links associated with this person
-          const updatedLinks = links.filter((l: FamilyLink) => 
-            l.person_id_1 !== personId && l.person_id_2 !== personId
-          );
-          
-          // Save back to AsyncStorage
-          await AsyncStorage.setItem(PREVIEW_PERSONS_KEY, JSON.stringify(updatedPersons));
-          await AsyncStorage.setItem(PREVIEW_LINKS_KEY, JSON.stringify(updatedLinks));
-          console.log('[PersonDetail] Deleted from AsyncStorage - remaining persons:', updatedPersons.length);
-        }
-        
-        // Also try API (may fail but that's ok)
-        if (previewToken) {
+        const token =
+          previewToken ||
+          contextPreviewToken ||
+          (await AsyncStorage.getItem(PREVIEW_TOKEN_KEY)) ||
+          'local';
+
+        const persons = storedPersons ? JSON.parse(storedPersons) : [];
+        const links = storedLinks ? JSON.parse(storedLinks) : [];
+        const updatedPersons = persons.filter((p: Person) => p.id !== personId);
+        const updatedLinks = links.filter(
+          (l: FamilyLink) => l.person_id_1 !== personId && l.person_id_2 !== personId
+        );
+
+        // Updates storage AND in-memory tree state so the person disappears immediately
+        await setPreviewData(updatedPersons, updatedLinks, token);
+        console.log(
+          '[PersonDetail] Preview updated — remaining persons:',
+          updatedPersons.length
+        );
+
+        if (previewToken || contextPreviewToken) {
           try {
-            await previewAPI.deletePerson(previewToken, personId);
+            await previewAPI.deletePerson(
+              (previewToken || contextPreviewToken) as string,
+              personId
+            );
           } catch (e) {
             console.log('[PersonDetail] API delete failed (expected), using local storage');
           }
@@ -280,18 +285,19 @@ export default function PersonDetailScreen() {
       await clearTreeCache();
       
       const successMsg = t('treeScreen.personDeleted', { name: `${person?.first_name} ${person?.last_name}` });
-      if (Platform.OS === 'web') {
-        Alert.alert(t('common.success'), successMsg);
-      } else {
-        Alert.alert(t('common.success'), successMsg);
-      }
-      
-      // Navigate back to tree
+      // Navigate back first so the tree reloads with updated data, then confirm
       if (isPreviewMode) {
-        router.replace('/(tabs)/tree?preview=true');
+        router.replace({
+          pathname: '/(tabs)/tree',
+          params: { preview: 'true', refreshed: Date.now().toString() },
+        });
       } else {
-        router.back();
+        router.replace({
+          pathname: '/(tabs)/tree',
+          params: { refreshed: Date.now().toString() },
+        });
       }
+      Alert.alert(t('common.success'), successMsg);
     } catch (error) {
       console.error('Delete error:', error);
       Alert.alert(t('common.error'), t('treeScreen.errorDelete'));
