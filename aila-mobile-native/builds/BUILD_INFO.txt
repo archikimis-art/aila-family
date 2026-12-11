@@ -1,0 +1,8 @@
+AILA Mobile Native — preview APK
+Build ID: 2d151e4d-1f81-4d7d-b084-6858cd102370
+Status: FINISHED
+Créé: 2026-12-11 08:36:47 Europe/Paris
+Terminé: 2026-12-11 08:56:42 Europe/Paris
+Page build: https://expo.dev/accounts/kimi93/projects/aila-family/builds/2d151e4d-1f81-4d7d-b084-6858cd102370
+APK direct: https://expo.dev/artifacts/eas/yCiVWywclVn99lEXpUDZm8EpfNtDpjmZ2FQ6iien3bY.apk
+Fichier local: aila-mobile-native/builds/AILA-Mobile-Native-preview.apk (~90 Mo)

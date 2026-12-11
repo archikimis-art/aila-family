@@ -30,6 +30,13 @@ cd /workspace/aila-mobile-native
 
 Le script lance EAS avec le profil `aila-mobile-native-preview`, puis propose de télécharger l’APK dans `builds/`.
 
+## Dernier APK preview
+
+- Build réussi : https://expo.dev/accounts/kimi93/projects/aila-family/builds/2d151e4d-1f81-4d7d-b084-6858cd102370
+- Téléchargement APK : https://expo.dev/artifacts/eas/yCiVWywclVn99lEXpUDZm8EpfNtDpjmZ2FQ6iien3bY.apk
+- Copie locale (gitignore) : `builds/AILA-Mobile-Native-preview.apk`
+- Infos : `builds/BUILD_INFO.txt`
+
 ## Installation sur téléphone Android
 
 1. Télécharger le `.apk` depuis `builds/` ou le lien Expo  
