@@ -195,7 +195,7 @@
     "addTwoPersons": "Add at least 2 people to create a family link.",
     "printWebOnly": "Printing is available on the web version.",
     "importSuccess": "{{count}} members added to your tree!",
-    "zoomHint": "👆 Drag • 🤏 Pinch • Double-tap: reset",
+    "zoomHint": "👆 Drag • 🤏 Pinch • Click: view • Double-click: edit",
     "actions": {
       "add": "Add",
       "link": "Link",
