@@ -563,6 +563,10 @@ async def debug_tree(current_user: dict = Depends(get_current_user)):
 # PREVIEW ENDPOINTS (for non-authenticated users to try the app)
 # ============================================================================
 
+def _preview_public(doc: dict) -> dict:
+    """Retire les champs Mongo non JSON (_id ObjectId) et le jeton de session."""
+    return {k: v for k, v in doc.items() if k not in ("_id", "session_token")}
+
 @api_router.post("/preview/session")
 async def create_preview_session():
     """Create a new preview session for unauthenticated users"""
@@ -612,25 +616,28 @@ async def create_demo_session():
     }
     
     try:
-        await db.preview_sessions.insert_one(session)
+        # insert_one ajoute un _id ObjectId sur le dict passé : on insère une copie
+        # pour pouvoir renvoyer un JSON sérialisable (sinon FastAPI répond 500).
+        await db.preview_sessions.insert_one(dict(session))
         
         # Insert demo persons
+        now = datetime.now(timezone.utc).isoformat()
         for person in demo_persons:
-            person["created_at"] = datetime.now(timezone.utc).isoformat()
-            await db.preview_persons.insert_one(person)
+            person["created_at"] = now
+            await db.preview_persons.insert_one(dict(person))
         
         # Insert demo links
         for link in demo_links:
-            link["created_at"] = datetime.now(timezone.utc).isoformat()
-            await db.preview_links.insert_one(link)
+            link["created_at"] = now
+            await db.preview_links.insert_one(dict(link))
             
     except Exception as e:
         logger.error(f"Error creating demo session: {e}")
         # Even if DB inserts fail, return the demo data directly
     
-    # Return persons and links without session_token field (clean for frontend)
-    clean_persons = [{k: v for k, v in p.items() if k != 'session_token'} for p in demo_persons]
-    clean_links = [{k: v for k, v in l.items() if k != 'session_token'} for l in demo_links]
+    # Return persons and links without Mongo/session fields (clean for frontend)
+    clean_persons = [_preview_public(p) for p in demo_persons]
+    clean_links = [_preview_public(l) for l in demo_links]
     
     return {
         "session_token": session_token,
@@ -678,9 +685,8 @@ async def add_preview_person(token: str, person_data: dict):
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     
-    await db.preview_persons.insert_one(person)
-    del person["session_token"]
-    return person
+    await db.preview_persons.insert_one(dict(person))
+    return _preview_public(person)
 
 @api_router.put("/preview/{token}/person/{person_id}")
 async def update_preview_person(token: str, person_id: str, person_data: dict):
@@ -736,9 +742,8 @@ async def add_preview_link(token: str, link_data: dict):
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     
-    await db.preview_links.insert_one(link)
-    del link["session_token"]
-    return link
+    await db.preview_links.insert_one(dict(link))
+    return _preview_public(link)
 
 @api_router.delete("/preview/{token}/link/{link_id}")
 async def delete_preview_link(token: str, link_id: str):
