@@ -23,13 +23,14 @@ const getApiUrl = () => {
     return '';
   }
   const backendUrl = Constants.expoConfig?.extra?.backendUrl;
-  return backendUrl || 'https://aila-backend-hc1m.onrender.com';
+  return backendUrl || 'https://aila-backend-hc1m-rubg.onrender.com';
 };
 
 interface ExcelImportProps {
   onImportSuccess?: (count: number) => void;
   onClose?: () => void;
   variant?: 'icon' | 'button';  // 'icon' = small icon button, 'button' = full button with text
+  previewToken?: string | null;
 }
 
 interface ImportResult {
@@ -40,7 +41,7 @@ interface ImportResult {
   errors: string[];
 }
 
-export const ExcelImport: React.FC<ExcelImportProps> = ({ onImportSuccess, onClose, variant = 'icon' }) => {
+export const ExcelImport: React.FC<ExcelImportProps> = ({ onImportSuccess, onClose, variant = 'icon', previewToken = null }) => {
   const [modalVisible, setModalVisible] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
@@ -52,8 +53,12 @@ export const ExcelImport: React.FC<ExcelImportProps> = ({ onImportSuccess, onClo
     const templateUrl = `${API_URL}/api/excel/template`;
     
     if (Platform.OS === 'web') {
-      // On web, open the download link directly
-      window.open(templateUrl, '_blank');
+      const link = document.createElement('a');
+      link.href = templateUrl;
+      link.download = 'template-aila-famille.xlsx';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
     } else {
       // On mobile, use Linking
       try {
@@ -90,8 +95,8 @@ export const ExcelImport: React.FC<ExcelImportProps> = ({ onImportSuccess, onClo
 
       // Get auth token
       const token = await AsyncStorage.getItem('auth_token');
-      if (!token) {
-        Alert.alert('Erreur', 'Vous devez être connecté pour importer un fichier');
+      if (!token && !previewToken) {
+        Alert.alert('Erreur', 'Ouvrez le mode aperçu ou connectez-vous pour importer un fichier');
         setIsLoading(false);
         setStep('intro');
         return;
@@ -105,6 +110,7 @@ export const ExcelImport: React.FC<ExcelImportProps> = ({ onImportSuccess, onClo
         const response = await fetch(file.uri);
         const blob = await response.blob();
         formData.append('file', blob, file.name);
+        if (previewToken) formData.append('preview_token', previewToken);
       } else {
         // On mobile, read file as base64 and convert
         const fileUri = file.uri;
@@ -120,21 +126,24 @@ export const ExcelImport: React.FC<ExcelImportProps> = ({ onImportSuccess, onClo
           type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
           name: file.name,
         } as any);
+        if (previewToken) formData.append('preview_token', previewToken);
       }
 
       // Upload to API
+      const headers: Record<string, string> = {};
+      if (token) headers.Authorization = `Bearer ${token}`;
       const uploadResponse = await fetch(`${API_URL}/api/excel/import`, {
         method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-        },
+        headers,
         body: formData,
       });
 
       const data: ImportResult = await uploadResponse.json();
 
       if (!uploadResponse.ok) {
-        throw new Error(data.message || 'Erreur lors de l\'import');
+        const detail = (data as any).detail;
+        const message = data.message || (typeof detail === 'string' ? detail : detail?.message) || 'Erreur lors de l\'import';
+        throw new Error(message);
       }
 
       setImportResult(data);

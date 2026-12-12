@@ -585,6 +585,20 @@ export default function TreeScreen() {
     }
   }, [isPreviewMode, user]);
 
+  const handleExcelImported = async (count: number) => {
+    Alert.alert(t('common.success'), t('treeScreen.importSuccess', { count }));
+    if (isPreviewMode && previewToken) {
+      try {
+        const session = await previewAPI.getSession(previewToken);
+        await setPreviewData(session.data.persons || [], session.data.links || [], previewToken);
+        return;
+      } catch (error) {
+        console.error('Excel preview reload error:', error);
+      }
+    }
+    onRefresh();
+  };
+
   // ============================================================================
   // AUTO-SAVE CACHE: When persons or links change, save to cache (USER MODE ONLY)
   // ============================================================================
@@ -2276,10 +2290,8 @@ export default function TreeScreen() {
               <Text style={styles.emptyImportText}>{t('treeScreen.empty.orImport', { defaultValue: 'ou importez depuis Excel' })}</Text>
               <ExcelImport 
                 variant="button"
-                onImportSuccess={(count) => {
-                  Alert.alert(t('common.success'), t('treeScreen.importSuccess', { count }));
-                  onRefresh();
-                }}
+                previewToken={isPreviewMode ? previewToken : null}
+                onImportSuccess={handleExcelImported}
               />
             </View>
           </View>
@@ -2360,10 +2372,8 @@ export default function TreeScreen() {
               )}
               {!isPreviewMobileWeb && (
                 <ExcelImport 
-                  onImportSuccess={(count) => {
-                    Alert.alert(t('common.success'), t('treeScreen.importSuccess', { count }));
-                    onRefresh();
-                  }}
+                  previewToken={isPreviewMode ? previewToken : null}
+                  onImportSuccess={handleExcelImported}
                 />
               )}
             </View>

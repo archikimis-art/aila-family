@@ -1,7 +1,8 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Depends, Header, Request
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, Header, Request, File, Form, UploadFile
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
@@ -9,7 +10,10 @@ from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict, EmailStr
 from typing import List, Optional, Any
 import uuid
-from datetime import datetime, timezone, timedelta
+import io
+import re
+import unicodedata
+from datetime import datetime, timezone, timedelta, date
 import bcrypt
 import jwt
 from google.oauth2 import id_token
@@ -2476,6 +2480,584 @@ async def delete_user_admin(user_id: str, admin: dict = Depends(verify_admin_tok
     
     logger.info(f"Admin deleted user: {user['email']}")
     return {"success": True, "message": f"User {user['email']} deleted"}
+
+# ============================================================================
+# EXCEL IMPORT
+# ============================================================================
+
+_EXCEL_HEADERS = [
+    "Prénom",
+    "Nom",
+    "Sexe",
+    "Date de naissance",
+    "Date de décès",
+    "Relation",
+    "Lié à",
+]
+
+_EXCEL_SAMPLE = [
+    ["Jean", "MARTIN", "Homme", "1945-03-12", "", "Père", "Pierre MARTIN"],
+    ["Jeanne", "DURAND", "Femme", "1948-07-02", "", "Mère", "Pierre MARTIN"],
+    ["Pierre", "MARTIN", "Homme", "1972-11-05", "", "MOI", ""],
+    ["Claire", "BERNARD", "Femme", "1975-01-20", "", "Conjoint", "Pierre MARTIN"],
+    ["Emma", "MARTIN", "Femme", "2001-06-14", "", "Fille", "Pierre MARTIN"],
+    ["Lucas", "MARTIN", "Homme", "2004-09-30", "", "Fils", "Pierre MARTIN"],
+]
+
+_RELATION_ALIASES = {
+    "moi": "self",
+    "me": "self",
+    "self": "self",
+    "pere": "father",
+    "papa": "father",
+    "father": "father",
+    "mere": "mother",
+    "maman": "mother",
+    "mother": "mother",
+    "conjoint": "spouse",
+    "conjointe": "spouse",
+    "epoux": "spouse",
+    "epouse": "spouse",
+    "mari": "spouse",
+    "femme": "spouse",
+    "spouse": "spouse",
+    "fils": "son",
+    "fille": "daughter",
+    "enfant": "child",
+    "child": "child",
+    "frere": "brother",
+    "soeur": "sister",
+    "sibling": "sibling",
+}
+
+
+def _strip_accents(value: str) -> str:
+    return "".join(
+        ch for ch in unicodedata.normalize("NFD", value) if unicodedata.category(ch) != "Mn"
+    )
+
+
+def _norm_label(value: str) -> str:
+    text = _strip_accents(value or "").casefold().replace("’", "'")
+    text = text.replace("-", " ").replace("_", " ")
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def _person_key(first_name: str, last_name: str) -> str:
+    return _norm_label(f"{first_name} {last_name}")
+
+
+def _split_full_name(full_name: str):
+    parts = [part for part in re.split(r"\s+", (full_name or "").strip()) if part]
+    if len(parts) < 2:
+        return None
+    return parts[0], " ".join(parts[1:])
+
+
+def _parse_gender(value, relation: Optional[str] = None) -> Optional[str]:
+    label = _norm_label(str(value)) if value not in (None, "") else ""
+    if label in {"h", "m", "homme", "male", "masculin", "garcon"}:
+        return "male"
+    if label in {"f", "femme", "female", "feminin"}:
+        return "female"
+    if relation in {"father", "son", "brother"}:
+        return "male"
+    if relation in {"mother", "daughter", "sister"}:
+        return "female"
+    return None
+
+
+def _parse_date(value) -> Optional[str]:
+    if value in (None, ""):
+        return None
+    if isinstance(value, datetime):
+        return value.date().isoformat()
+    if isinstance(value, date):
+        return value.isoformat()
+    if hasattr(value, "to_pydatetime"):
+        return value.to_pydatetime().date().isoformat()
+    text = str(value).strip()
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text[:10]):
+        return text[:10]
+    for fmt in ("%d/%m/%Y", "%d-%m-%Y", "%Y/%m/%d", "%d.%m.%Y"):
+        try:
+            return datetime.strptime(text[:10], fmt).date().isoformat()
+        except ValueError:
+            continue
+    return None
+
+
+def _parse_relation(value) -> Optional[str]:
+    if value in (None, ""):
+        return None
+    label = _norm_label(str(value))
+    if label.startswith("grand"):
+        return "unknown"
+    return _RELATION_ALIASES.get(label, "unknown")
+
+
+def _header_index(headers) -> dict:
+    aliases = {
+        "prenom": "first",
+        "first name": "first",
+        "firstname": "first",
+        "nom": "last",
+        "nom de famille": "last",
+        "last name": "last",
+        "lastname": "last",
+        "sexe": "gender",
+        "genre": "gender",
+        "gender": "gender",
+        "date de naissance": "birth",
+        "naissance": "birth",
+        "birth date": "birth",
+        "date de deces": "death",
+        "deces": "death",
+        "death date": "death",
+        "relation": "relation",
+        "lien": "relation",
+        "lie a": "related",
+        "relatif a": "related",
+        "related to": "related",
+    }
+    found = {}
+    for index, header in enumerate(headers):
+        key = aliases.get(_norm_label(str(header or "")))
+        if key and key not in found:
+            found[key] = index
+    return found
+
+
+def build_excel_template() -> bytes:
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Font, PatternFill
+    from openpyxl.worksheet.datavalidation import DataValidation
+
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "Famille"
+
+    header_fill = PatternFill("solid", fgColor="0A1628")
+    header_font = Font(bold=True, color="D4AF37")
+    example_fill = PatternFill("solid", fgColor="F7F1DE")
+    for col, title in enumerate(_EXCEL_HEADERS, start=1):
+        cell = sheet.cell(1, col, title)
+        cell.fill = header_fill
+        cell.font = header_font
+        cell.alignment = Alignment(horizontal="center")
+    for row_index, values in enumerate(_EXCEL_SAMPLE, start=2):
+        for col, value in enumerate(values, start=1):
+            cell = sheet.cell(row_index, col, value)
+            cell.fill = example_fill
+    for col, width in enumerate([16, 18, 12, 20, 18, 14, 22], start=1):
+        sheet.column_dimensions[chr(64 + col)].width = width
+    sheet.auto_filter.ref = "A1:G200"
+    sheet.freeze_panes = "A2"
+    sheet.row_dimensions[1].height = 22
+
+    gender_validation = DataValidation(type="list", formula1='"Homme,Femme"', allow_blank=True)
+    relation_validation = DataValidation(
+        type="list",
+        formula1='"MOI,Père,Mère,Conjoint,Fils,Fille,Frère,Sœur"',
+        allow_blank=True,
+    )
+    gender_validation.add("C2:C200")
+    relation_validation.add("F2:F200")
+    sheet.add_data_validation(gender_validation)
+    sheet.add_data_validation(relation_validation)
+
+    help_sheet = workbook.create_sheet("Mode d'emploi")
+    help_sheet["A1"] = "Comment remplir le fichier"
+    help_sheet["A1"].font = Font(bold=True, size=16, color="0A1628")
+    instructions = [
+        "1. Remplacez l'exemple par votre famille. Gardez la ligne d'en-tête.",
+        "2. Commencez par vous-même avec la relation MOI. Une seule ligne MOI.",
+        "3. Pour les autres, la colonne « Lié à » contient le prénom et le nom de la personne de référence.",
+        "4. Père et Mère deviennent les parents de la personne indiquée dans « Lié à ».",
+        "5. Fils et Fille deviennent les enfants de « Lié à ». Le conjoint unique de ce parent est aussi enregistré comme parent.",
+        "6. Conjoint crée le lien d'époux ou d'épouse.",
+        "7. Frère et Sœur reprennent les parents déjà indiqués pour la personne de référence.",
+        "8. Dates au format AAAA-MM-JJ ou JJ/MM/AAAA.",
+        "9. Enregistrez le fichier en .xlsx, puis utilisez « Importer mon fichier Excel ».",
+    ]
+    for index, line in enumerate(instructions, start=3):
+        help_sheet.cell(index, 1, line)
+    help_sheet.column_dimensions["A"].width = 120
+
+    buffer = io.BytesIO()
+    workbook.save(buffer)
+    return buffer.getvalue()
+
+
+def parse_excel_family(content: bytes, existing: Optional[List[dict]] = None) -> dict:
+    from openpyxl import load_workbook
+
+    try:
+        workbook = load_workbook(io.BytesIO(content), data_only=True)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Fichier Excel illisible. Utilisez le modèle .xlsx.")
+
+    sheet = workbook[workbook.sheetnames[0]]
+    rows = list(sheet.iter_rows(values_only=True))
+    if not rows:
+        raise HTTPException(status_code=400, detail="Le fichier est vide.")
+
+    columns = _header_index(rows[0])
+    required = {"first", "last", "relation"}
+    if not required.issubset(columns):
+        columns = {"first": 0, "last": 1, "gender": 2, "birth": 3, "death": 4, "relation": 5, "related": 6}
+        data_rows = rows
+        start_line = 1
+    else:
+        data_rows = rows[1:]
+        start_line = 2
+
+    def cell(row, name):
+        index = columns.get(name)
+        if index is None or index >= len(row):
+            return None
+        return row[index]
+
+    errors = []
+    fatal = False
+    people = []
+    by_key = {}
+    for offset, row in enumerate(data_rows):
+        if offset > 300:
+            errors.append("Le fichier est limité à 300 lignes.")
+            break
+        if not row or all(value in (None, "") for value in row):
+            continue
+        line_no = start_line + offset
+        first = str(cell(row, "first") or "").strip()
+        last = str(cell(row, "last") or "").strip()
+        if not first and not last:
+            continue
+        if not first or not last:
+            fatal = True
+            errors.append(f"Ligne {line_no} : le prénom et le nom sont requis.")
+            continue
+        relation = _parse_relation(cell(row, "relation"))
+        if relation is None:
+            fatal = True
+            errors.append(f"Ligne {line_no} : indiquez une relation (MOI, Père, Mère, Conjoint, Fils, Fille, Frère ou Sœur).")
+            continue
+        if relation == "unknown":
+            fatal = True
+            errors.append(
+                f"Ligne {line_no} : relation « {cell(row, 'relation')} » inconnue. Utilisez MOI, Père, Mère, Conjoint, Fils, Fille, Frère ou Sœur."
+            )
+            continue
+        key = _person_key(first, last)
+        birth_raw = cell(row, "birth")
+        death_raw = cell(row, "death")
+        birth = _parse_date(birth_raw)
+        death = _parse_date(death_raw)
+        if birth_raw not in (None, "") and birth is None:
+            errors.append(f"Ligne {line_no} : date de naissance invalide.")
+        if death_raw not in (None, "") and death is None:
+            errors.append(f"Ligne {line_no} : date de décès invalide.")
+        person = by_key.get(key)
+        if person is None:
+            person = {
+                "key": key,
+                "first_name": first,
+                "last_name": last,
+                "gender": _parse_gender(cell(row, "gender"), relation),
+                "birth_date": birth,
+                "death_date": death,
+                "relations": [],
+                "existing_id": None,
+            }
+            by_key[key] = person
+            people.append(person)
+        else:
+            if not person["gender"]:
+                person["gender"] = _parse_gender(cell(row, "gender"), relation)
+            if not person["birth_date"] and birth:
+                person["birth_date"] = birth
+            if not person["death_date"] and death:
+                person["death_date"] = death
+        related = str(cell(row, "related") or "").strip()
+        person["relations"].append((line_no, relation, related))
+
+    for person in existing or []:
+        key = _person_key(person.get("first_name", ""), person.get("last_name", ""))
+        if not key:
+            continue
+        known = by_key.get(key)
+        if known is None:
+            by_key[key] = {
+                "key": key,
+                "first_name": person.get("first_name", ""),
+                "last_name": person.get("last_name", ""),
+                "gender": person.get("gender"),
+                "birth_date": person.get("birth_date"),
+                "death_date": person.get("death_date"),
+                "relations": [],
+                "existing_id": person.get("id"),
+            }
+            continue
+        known["existing_id"] = person.get("id")
+        if not known["gender"]:
+            known["gender"] = person.get("gender")
+        if not known["birth_date"]:
+            known["birth_date"] = person.get("birth_date")
+
+    selves = [person for person in people if any(relation == "self" for _, relation, _ in person["relations"])]
+    if len(selves) != 1:
+        if not selves:
+            errors.append("Ajoutez une ligne avec la relation MOI : c'est vous, le point de départ.")
+        else:
+            errors.append("Une seule ligne doit avoir la relation MOI.")
+        return {"ok": False, "errors": errors, "people": [], "links": []}
+
+    self_key = selves[0]["key"]
+    links = []
+    seen = set()
+    sibling_requests = []
+
+    def add_link(kind: str, left: str, right: str, line_no: int):
+        nonlocal fatal
+        if left == right:
+            fatal = True
+            errors.append(f"Ligne {line_no} : une personne ne peut pas être liée à elle-même.")
+            return
+        if left not in by_key or right not in by_key:
+            return
+        signature = ("spouse", tuple(sorted((left, right)))) if kind == "spouse" else (kind, left, right)
+        if signature in seen:
+            return
+        seen.add(signature)
+        links.append({"kind": kind, "left": left, "right": right})
+
+    for person in people:
+        for line_no, relation, related in person["relations"]:
+            if relation == "self":
+                continue
+            if related:
+                target = by_key.get(_norm_label(related))
+                if target is None:
+                    fatal = True
+                    errors.append(
+                        f"Ligne {line_no} : « {related} » est introuvable. Écrivez le prénom et le nom comme dans le fichier."
+                    )
+                    continue
+                target_key = target["key"]
+            else:
+                target_key = self_key
+            if relation in {"father", "mother"}:
+                add_link("parent", person["key"], target_key, line_no)
+            elif relation in {"son", "daughter", "child"}:
+                add_link("parent", target_key, person["key"], line_no)
+            elif relation == "spouse":
+                add_link("spouse", person["key"], target_key, line_no)
+            elif relation in {"brother", "sister", "sibling"}:
+                sibling_requests.append((line_no, person["key"], target_key))
+
+    for line_no, person_key, target_key in sibling_requests:
+        parents = [link["left"] for link in links if link["kind"] == "parent" and link["right"] == target_key]
+        if not parents:
+            errors.append(
+                f"Ligne {line_no} : indiquez d'abord le père ou la mère de la personne de référence pour relier ce frère ou cette sœur."
+            )
+            continue
+        for parent_key in parents:
+            add_link("parent", parent_key, person_key, line_no)
+
+    spouses = {}
+    for link in links:
+        if link["kind"] != "spouse":
+            continue
+        spouses.setdefault(link["left"], set()).add(link["right"])
+        spouses.setdefault(link["right"], set()).add(link["left"])
+    for link in list(links):
+        if link["kind"] != "parent":
+            continue
+        partners = spouses.get(link["left"], set())
+        if len(partners) == 1:
+            add_link("parent", next(iter(partners)), link["right"], 0)
+
+    if not people:
+        errors.append("Aucune personne à importer.")
+        return {"ok": False, "errors": errors, "people": [], "links": []}
+
+    known_ids = {key: person["existing_id"] for key, person in by_key.items() if person.get("existing_id")}
+    return {
+        "ok": not fatal,
+        "errors": errors,
+        "people": people,
+        "links": links,
+        "self_key": self_key,
+        "known_ids": known_ids,
+    }
+
+
+def _excel_relation_label(person_key: str, self_key: str, links: List[dict]) -> str:
+    if person_key == self_key:
+        return "MOI"
+    for link in links:
+        if link["kind"] == "parent" and link["left"] == person_key and link["right"] == self_key:
+            return "Parent"
+        if link["kind"] == "parent" and link["right"] == person_key and link["left"] == self_key:
+            return "Enfant"
+        if link["kind"] == "spouse" and person_key in {link["left"], link["right"]} and self_key in {link["left"], link["right"]}:
+            return "Conjoint"
+    return "Proche"
+
+
+async def _existing_family(owner_id: Optional[str] = None, preview_token: Optional[str] = None) -> List[dict]:
+    if owner_id:
+        return await db.persons.find({"owner_id": owner_id}, {"_id": 0}).to_list(1000)
+    if preview_token:
+        return await db.preview_persons.find({"session_token": preview_token}, {"_id": 0, "session_token": 0}).to_list(1000)
+    return []
+
+
+async def _store_excel_import(plan: dict, owner_id: Optional[str] = None, preview_token: Optional[str] = None) -> dict:
+    now = datetime.now(timezone.utc).isoformat()
+    id_by_key = dict(plan.get("known_ids") or {})
+    created = []
+    if owner_id:
+        stored_links = await db.links.find({"owner_id": owner_id}, {"_id": 0}).to_list(2000)
+    else:
+        stored_links = await db.preview_links.find({"session_token": preview_token}, {"_id": 0}).to_list(2000)
+    existing_link_keys = set()
+    for stored in stored_links:
+        kind = stored.get("link_type")
+        left = stored.get("person_id_1")
+        right = stored.get("person_id_2")
+        if kind == "spouse":
+            existing_link_keys.add(("spouse", tuple(sorted((left, right)))))
+        else:
+            existing_link_keys.add((kind, left, right))
+    for person in plan["people"]:
+        if person.get("existing_id"):
+            id_by_key[person["key"]] = person["existing_id"]
+            continue
+        person_id = str(uuid.uuid4())
+        id_by_key[person["key"]] = person_id
+        document = {
+            "id": person_id,
+            "first_name": person["first_name"],
+            "last_name": person["last_name"],
+            "gender": person.get("gender"),
+            "birth_date": person.get("birth_date"),
+            "death_date": person.get("death_date"),
+            "created_at": now,
+        }
+        if owner_id:
+            document["owner_id"] = owner_id
+            await db.persons.insert_one(dict(document))
+        else:
+            document["session_token"] = preview_token
+            await db.preview_persons.insert_one(dict(document))
+        created.append(person)
+
+    link_count = 0
+    for link in plan["links"]:
+        document = {
+            "id": str(uuid.uuid4()),
+            "person_id_1": id_by_key[link["left"]],
+            "person_id_2": id_by_key[link["right"]],
+            "link_type": link["kind"],
+            "created_at": now,
+        }
+        signature = (
+            ("spouse", tuple(sorted((document["person_id_1"], document["person_id_2"]))))
+            if document["link_type"] == "spouse"
+            else (document["link_type"], document["person_id_1"], document["person_id_2"])
+        )
+        if signature in existing_link_keys:
+            continue
+        if owner_id:
+            document["owner_id"] = owner_id
+            await db.links.insert_one(dict(document))
+        else:
+            document["session_token"] = preview_token
+            await db.preview_links.insert_one(dict(document))
+        existing_link_keys.add(signature)
+        link_count += 1
+
+    summary = []
+    for person in plan["people"]:
+        summary.append({
+            "id": id_by_key[person["key"]],
+            "name": f"{person['first_name']} {person['last_name']}".strip(),
+            "relation": _excel_relation_label(person["key"], plan["self_key"], plan["links"]),
+        })
+    return {
+        "success": True,
+        "message": f"{len(created)} membre(s) ajouté(s), {link_count} lien(s) créé(s).",
+        "imported_count": len(created),
+        "persons": summary,
+        "errors": plan["errors"],
+        "links_created": link_count,
+    }
+
+
+@api_router.get("/excel/template")
+async def download_excel_template():
+    """Télécharge le modèle Excel de la famille."""
+    try:
+        payload = build_excel_template()
+    except Exception as exc:
+        logger.error(f"Excel template error: {exc}")
+        raise HTTPException(status_code=500, detail="Impossible de générer le modèle Excel.")
+    return StreamingResponse(
+        io.BytesIO(payload),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": "attachment; filename=template-aila-famille.xlsx"},
+    )
+
+
+@api_router.post("/excel/import")
+async def import_excel_family(
+    file: UploadFile = File(...),
+    preview_token: Optional[str] = Form(None),
+    current_user: Optional[dict] = Depends(get_optional_user),
+):
+    """Importe un fichier Excel et crée les personnes et les liens."""
+    filename = (file.filename or "").lower()
+    if not filename.endswith(".xlsx"):
+        raise HTTPException(status_code=400, detail="Utilisez un fichier .xlsx (le modèle téléchargé).")
+    content = await file.read()
+    if not content:
+        raise HTTPException(status_code=400, detail="Le fichier est vide.")
+    if len(content) > 5 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="Le fichier dépasse 5 Mo.")
+
+    owner_id = None
+    session_token = None
+    if preview_token:
+        session = await db.preview_sessions.find_one({"token": preview_token}, {"_id": 0})
+        if not session:
+            raise HTTPException(status_code=404, detail="Session d'aperçu introuvable. Rouvrez le mode démo.")
+        session_token = preview_token
+    elif current_user:
+        owner_id = current_user["id"]
+    else:
+        raise HTTPException(status_code=401, detail="Connectez-vous, ou ouvrez le mode aperçu, pour importer un fichier.")
+
+    existing = await _existing_family(owner_id, session_token)
+    plan = parse_excel_family(content, existing)
+    if not plan["ok"]:
+        raise HTTPException(status_code=400, detail=" ".join(plan["errors"]) or "Le fichier n'a pas pu être importé.")
+
+    new_people = [person for person in plan["people"] if not person.get("existing_id")]
+    if session_token and len(existing) + len(new_people) > 10:
+        raise HTTPException(
+            status_code=400,
+            detail="Le mode aperçu est limité à 10 membres. Créez un compte pour importer toute la famille.",
+        )
+
+    try:
+        result = await _store_excel_import(plan, owner_id, session_token)
+    except Exception as exc:
+        logger.error(f"Excel import error: {exc}")
+        raise HTTPException(status_code=500, detail="Erreur lors de l'enregistrement de l'arbre.")
+    return result
+
 
 # ============================================================================
 # MIDDLEWARE & APP SETUP
