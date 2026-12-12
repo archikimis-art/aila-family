@@ -90,17 +90,14 @@ export const ExcelImport: React.FC<ExcelImportProps> = ({ onImportSuccess, onClo
         return;
       }
 
-      setStep('importing');
-      setIsLoading(true);
-
-      // Get auth token
       const token = await AsyncStorage.getItem('auth_token');
       if (!token && !previewToken) {
         Alert.alert('Erreur', 'Ouvrez le mode aperçu ou connectez-vous pour importer un fichier');
-        setIsLoading(false);
-        setStep('intro');
         return;
       }
+
+      setStep('importing');
+      setIsLoading(true);
 
       // Create FormData
       const formData = new FormData();
