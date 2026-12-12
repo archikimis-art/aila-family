@@ -38,7 +38,7 @@ import {
   TextInput,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Line, Circle, G, Text as SvgText, Rect, Defs, LinearGradient, Stop, Path } from 'react-native-svg';
 import { useAuth } from '@/context/AuthContext';
@@ -50,9 +50,10 @@ import AdBanner from '@/components/AdBanner';
 import ExcelImport from '@/components/ExcelImport';
 import { useTranslation } from 'react-i18next';
 
-// Import conditionnel pour le web
+// Import conditionnel : web = react-zoom-pan-pinch, natif = ZoomableView
 let TransformWrapper: any = null;
 let TransformComponent: any = null;
+let ReactNativeZoomableView: any = null;
 if (Platform.OS === 'web') {
   try {
     const zoomPanPinch = require('react-zoom-pan-pinch');
@@ -60,6 +61,12 @@ if (Platform.OS === 'web') {
     TransformComponent = zoomPanPinch.TransformComponent;
   } catch (e) {
     console.log('react-zoom-pan-pinch not available');
+  }
+} else {
+  try {
+    ReactNativeZoomableView = require('@openspacelabs/react-native-zoomable-view').ReactNativeZoomableView;
+  } catch (e) {
+    console.log('react-native-zoomable-view not available');
   }
 }
 
@@ -103,6 +110,7 @@ interface TreeSvgContentProps {
   nodes: any[];
   getGenderColor: (gender: string) => string;
   handlePersonPress: (person: Person) => void;
+  handlePersonDoublePress?: (person: Person) => void;
 }
 
 const TreeSvgContent: React.FC<TreeSvgContentProps> = ({
@@ -112,9 +120,10 @@ const TreeSvgContent: React.FC<TreeSvgContentProps> = ({
   nodes,
   getGenderColor,
   handlePersonPress,
+  handlePersonDoublePress,
 }) => (
   <View style={{ width: svgWidth, height: svgHeight, position: 'relative' }}>
-    <Svg width={svgWidth} height={svgHeight}>
+    <Svg width={svgWidth} height={svgHeight} pointerEvents="none">
       <Defs>
         <LinearGradient id="maleGrad" x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor="#4A90D9" stopOpacity="0.3" />
@@ -216,22 +225,72 @@ const TreeSvgContent: React.FC<TreeSvgContentProps> = ({
       })}
     </Svg>
 
-    {/* Clickable overlay for person nodes */}
-    {nodes.map((node) => (
-      <TouchableOpacity
-        key={`touch-${node.person.id}`}
-        style={{
-          position: 'absolute',
-          left: node.x,
-          top: node.y,
-          width: NODE_WIDTH,
-          height: NODE_HEIGHT,
-          borderRadius: 12,
-        }}
-        onPress={() => handlePersonPress(node.person)}
-        activeOpacity={0.7}
-      />
-    ))}
+    {/* Clickable overlay for person nodes — above SVG, excluded from pan/zoom */}
+    {nodes.map((node) => {
+      const hitStyle = {
+        position: 'absolute' as const,
+        left: node.x,
+        top: node.y,
+        width: NODE_WIDTH,
+        height: NODE_HEIGHT,
+        borderRadius: 12,
+        zIndex: 20,
+        cursor: 'pointer' as const,
+        // Ensure the hit target receives clicks above the SVG
+        backgroundColor: 'transparent',
+      };
+
+      // Web: real DOM node so clicks aren't swallowed by react-zoom-pan-pinch / RN Web
+      if (Platform.OS === 'web') {
+        return React.createElement('div', {
+          key: `touch-${node.person.id}`,
+          className: 'person-node',
+          role: 'button',
+          tabIndex: 0,
+          'aria-label': `${node.person.first_name} ${node.person.last_name}`,
+          style: { ...hitStyle, pointerEvents: 'auto' },
+          // Stop pan from capturing the gesture on member cards
+          onPointerDown: (e: any) => {
+            e.stopPropagation();
+          },
+          onMouseDown: (e: any) => {
+            e.stopPropagation();
+          },
+          onClick: (e: any) => {
+            e.stopPropagation();
+            handlePersonPress(node.person);
+          },
+          onDoubleClick: (e: any) => {
+            e.stopPropagation();
+            e.preventDefault();
+            handlePersonDoublePress?.(node.person);
+          },
+          onKeyDown: (e: any) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              handlePersonPress(node.person);
+            }
+          },
+        });
+      }
+
+      return (
+        <TouchableOpacity
+          key={`touch-${node.person.id}`}
+          accessibilityRole="button"
+          accessibilityLabel={`${node.person.first_name} ${node.person.last_name}`}
+          style={hitStyle}
+          activeOpacity={0.7}
+          onPress={() => handlePersonPress(node.person)}
+          onLongPress={
+            handlePersonDoublePress
+              ? () => handlePersonDoublePress(node.person)
+              : undefined
+          }
+          delayLongPress={450}
+        />
+      );
+    })}
   </View>
 );
 
@@ -251,7 +310,8 @@ export default function TreeScreen() {
     previewToken: contextPreviewToken,
     enterPreviewMode,
     exitPreviewMode,
-    setPreviewData
+    setPreviewData,
+    syncFromStorage,
   } = require('@/context/PreviewContext').usePreview();
   
   // URL param is the ONLY source of truth for preview mode
@@ -426,6 +486,118 @@ export default function TreeScreen() {
     }
   }, [sharedOwnerId, sharedOwnerName, user]);
 
+  const loadData = useCallback(async () => {
+    try {
+      // ============================================================================
+      // PREVIEW MODE: Use PreviewContext to manage data
+      // ============================================================================
+      if (isPreviewMode) {
+        console.log('[SECURITY] Preview mode - entering via PreviewContext');
+        
+        // Enter preview mode in context
+        await enterPreviewMode();
+
+        // Always re-sync from AsyncStorage first (picks up deletes/edits from person screen)
+        await syncFromStorage();
+        const storedPersonsRaw = await AsyncStorage.getItem('preview_persons');
+        const storedCount = storedPersonsRaw ? JSON.parse(storedPersonsRaw).length : 0;
+
+        if (storedCount > 0) {
+          console.log('[SECURITY] Preview synced from storage:', storedCount, 'persons');
+          const token =
+            (await AsyncStorage.getItem('preview_token')) || contextPreviewToken;
+          setPreviewToken(token);
+          setLoading(false);
+          setRefreshing(false);
+          return;
+        }
+        
+        // Otherwise create fresh demo session
+        console.log('[SECURITY] Creating fresh demo session...');
+        try {
+          const response = await previewAPI.createDemoSession();
+          const token = response.data.session_token;
+          if (token) {
+            const demoPersons = response.data.persons || [];
+            const demoLinks = response.data.links || [];
+            
+            // Store in PreviewContext (this updates all components)
+            await setPreviewData(demoPersons, demoLinks, token);
+            setPreviewToken(token);
+            console.log('[SECURITY] Fresh demo session created with', demoPersons.length, 'demo persons');
+          }
+        } catch (e: any) {
+          console.error('[SECURITY] Failed to create demo session:', e);
+          if (Platform.OS !== 'web') {
+            Alert.alert('Aperçu', 'Impossible de charger la démo. Vérifiez votre connexion.');
+          }
+        }
+        
+        setLoading(false);
+        setRefreshing(false);
+        return;
+      }
+      
+      // ============================================================================
+      // USER MODE: Exit preview and load user data
+      // ============================================================================
+      console.log('[SECURITY] User mode - exiting preview, loading user data');
+      await exitPreviewMode();
+      
+      // Wait for auth before fetching — otherwise the tree stays empty forever
+      if (!user) {
+        log('[LOAD] No user yet — skip fetch');
+        return;
+      }
+
+      // Ensure Authorization header is present (race after login on native)
+      const storedToken = await AsyncStorage.getItem('auth_token');
+      if (storedToken) {
+        api.defaults.headers.common['Authorization'] = `Bearer ${storedToken}`;
+      }
+
+      // Load from cache first for instant display
+      const cachedData = await loadFromCache();
+      if (cachedData && cachedData.persons.length > 0) {
+        log('[LOAD] Displaying cached data instantly');
+        setUserPersons(cachedData.persons);
+        setUserLinks(cachedData.links);
+        setIsFromCache(true);
+        setLoading(false);
+      }
+      
+      // Then fetch fresh data
+      log('[LOAD] Fetching fresh data from server...');
+      const response = await treeAPI.getTree();
+      const freshPersons = response.data.persons || [];
+      const freshLinks = response.data.links || [];
+      
+      setUserPersons(freshPersons);
+      setUserLinks(freshLinks);
+      setIsFromCache(false);
+      
+      await saveToCache({ persons: freshPersons, links: freshLinks });
+      log('[LOAD] Fresh data loaded and cached:', freshPersons.length, 'persons');
+    } catch (error: any) {
+      console.error('Error loading tree:', error);
+      const detail = error?.response?.data?.detail || error?.message || 'Erreur de chargement';
+      if (Platform.OS !== 'web') {
+        Alert.alert('Arbre', `Impossible de charger l'arbre : ${detail}`);
+      }
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, [
+    isPreviewMode,
+    user,
+    contextPreviewToken,
+    enterPreviewMode,
+    exitPreviewMode,
+    setPreviewData,
+    syncFromStorage,
+  ]);
+
   // Handle invitation acceptance
   useEffect(() => {
     const handleInvite = async () => {
@@ -458,132 +630,78 @@ export default function TreeScreen() {
           // Load normal data
           loadData();
         }
-      } else {
+      } else if (!inviteToken) {
         loadData();
       }
     };
     
     handleInvite();
-  }, [inviteToken, user]);
+  }, [inviteToken, user, loadData]);
 
   useEffect(() => {
     // Don't load user's own data if viewing a shared tree
     if (!inviteToken && !sharedOwnerId) {
       loadData();
     }
-  }, [isPreviewMode, sharedOwnerId]);
+  }, [isPreviewMode, sharedOwnerId, inviteToken, loadData]);
 
-  const loadData = async () => {
-    try {
-      // ============================================================================
-      // PREVIEW MODE: Use PreviewContext to manage data
-      // ============================================================================
-      if (isPreviewMode) {
-        console.log('[SECURITY] Preview mode - entering via PreviewContext');
-        
-        // Enter preview mode in context
-        await enterPreviewMode();
-        
-        // If context already has data, use it
-        if (previewPersons.length > 0) {
-          console.log('[SECURITY] Using existing preview data from context:', previewPersons.length, 'persons');
-          setPreviewToken(contextPreviewToken);
-          setLoading(false);
-          return;
-        }
-        
-        // Otherwise create fresh demo session
-        console.log('[SECURITY] Creating fresh demo session...');
-        try {
-          const response = await previewAPI.createDemoSession();
-          const token = response.data.session_token;
-          if (token) {
-            const demoPersons = response.data.persons || [];
-            const demoLinks = response.data.links || [];
-            
-            // Store in PreviewContext (this updates all components)
-            await setPreviewData(demoPersons, demoLinks, token);
-            setPreviewToken(token);
-            console.log('[SECURITY] Fresh demo session created with', demoPersons.length, 'demo persons');
-          }
-        } catch (e: any) {
-          console.error('[SECURITY] Failed to create demo session:', e);
-        }
-        
-        setLoading(false);
-        setRefreshing(false);
-        return;
+  // Reload whenever the tree screen regains focus (after delete/edit/add)
+  useFocusEffect(
+    useCallback(() => {
+      if (!inviteToken && !sharedOwnerId) {
+        loadData();
       }
-      
-      // ============================================================================
-      // USER MODE: Exit preview and load user data
-      // ============================================================================
-      console.log('[SECURITY] User mode - exiting preview, loading user data');
-      await exitPreviewMode();
-      
-      // Load from cache first for instant display
-      if (user) {
-        const cachedData = await loadFromCache();
-        if (cachedData && cachedData.persons.length > 0) {
-          log('[LOAD] Displaying cached data instantly');
-          setUserPersons(cachedData.persons);
-          setUserLinks(cachedData.links);
-          setIsFromCache(true);
-          setLoading(false);
-        }
-        
-        // Then fetch fresh data
-        log('[LOAD] Fetching fresh data from server...');
-        const response = await treeAPI.getTree();
-        const freshPersons = response.data.persons || [];
-        const freshLinks = response.data.links || [];
-        
-        setUserPersons(freshPersons);
-        setUserLinks(freshLinks);
-        setIsFromCache(false);
-        
-        await saveToCache({ persons: freshPersons, links: freshLinks });
-        log('[LOAD] Fresh data loaded and cached');
-      }
-    } catch (error) {
-      console.error('Error loading tree:', error);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  };
+    }, [inviteToken, sharedOwnerId, loadData])
+  );
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     setIsFromCache(false);
     try {
       if (isPreviewMode) {
-        // SECURITY: On refresh in preview mode, create fresh demo session
+        // Preview refresh: new demo session (reset), falling back to storage sync
         console.log('[SECURITY] Refresh: Creating fresh demo session...');
-        
-        const response = await previewAPI.createDemoSession();
-        const token = response.data.session_token;
-        if (token) {
-          const demoPersons = response.data.persons || [];
-          const demoLinks = response.data.links || [];
-          await setPreviewData(demoPersons, demoLinks, token);
-          setPreviewToken(token);
+        try {
+          const response = await previewAPI.createDemoSession();
+          const token = response.data.session_token;
+          if (token) {
+            const demoPersons = response.data.persons || [];
+            const demoLinks = response.data.links || [];
+            await setPreviewData(demoPersons, demoLinks, token);
+            setPreviewToken(token);
+          } else {
+            await syncFromStorage();
+          }
+        } catch (e) {
+          console.error('[SECURITY] Demo refresh failed, syncing storage', e);
+          await syncFromStorage();
+          if (Platform.OS !== 'web') {
+            Alert.alert(
+              'Actualisation',
+              'Impossible de recharger la démo. Affichage des données locales.'
+            );
+          }
         }
       } else if (user) {
+        await AsyncStorage.removeItem(CACHE_KEYS.TREE_DATA);
+        await AsyncStorage.removeItem(CACHE_KEYS.TREE_TIMESTAMP);
         const response = await treeAPI.getTree();
         const freshPersons = response.data.persons || [];
         const freshLinks = response.data.links || [];
         setUserPersons(freshPersons);
         setUserLinks(freshLinks);
-        // Update cache
         await saveToCache({ persons: freshPersons, links: freshLinks });
       }
     } catch (error) {
       console.error('Error refreshing tree:', error);
+      if (Platform.OS !== 'web') {
+        Alert.alert('Actualisation', 'Échec du rechargement. Réessayez.');
+      }
     } finally {
       setRefreshing(false);
+      setLoading(false);
     }
-  }, [isPreviewMode, user]);
+  }, [isPreviewMode, user, setPreviewData, syncFromStorage]);
 
   const handleExcelImported = async (count: number) => {
     Alert.alert(t('common.success'), t('treeScreen.importSuccess', { count }));
@@ -646,49 +764,74 @@ export default function TreeScreen() {
     });
   };
 
-  // Track last tap for double-tap detection
+  // Track last tap for double-tap detection (native + mobile)
   const lastTapRef = useRef<{ personId: string; time: number } | null>(null);
-  const DOUBLE_TAP_DELAY = 300; // ms
+  const singleTapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const DOUBLE_TAP_DELAY = 280; // ms
+
+  const personRouteParams = (person: Person, edit = false) => ({
+    id: person.id,
+    ...(edit ? { edit: 'true' } : {}),
+    preview: isPreviewMode ? 'true' : 'false',
+    token: previewToken || '',
+    sharedOwnerId: sharedTreeOwner?.id || '',
+  });
+
+  // Single click/tap → fiche lecture (popup détails)
+  const openPersonView = (person: Person) => {
+    setSelectedPerson(person);
+    router.push({
+      pathname: '/person/[id]',
+      params: personRouteParams(person, false),
+    });
+  };
+
+  // Double click/tap → même fiche en mode édition
+  const openPersonEdit = (person: Person) => {
+    if (singleTapTimerRef.current) {
+      clearTimeout(singleTapTimerRef.current);
+      singleTapTimerRef.current = null;
+    }
+    lastTapRef.current = null;
+    setSelectedPerson(person);
+    router.push({
+      pathname: '/person/[id]',
+      params: personRouteParams(person, true),
+    });
+  };
+
+  const handlePersonDoublePress = (person: Person) => {
+    openPersonEdit(person);
+  };
 
   const handlePersonPress = (person: Person) => {
     const now = Date.now();
     const lastTap = lastTapRef.current;
 
-    // Check if this is a double tap on the same person
-    if (lastTap && lastTap.personId === person.id && (now - lastTap.time) < DOUBLE_TAP_DELAY) {
-      // Double tap - open edit mode
-      lastTapRef.current = null;
-      setSelectedPerson(person);
-      router.push({
-        pathname: '/add-person',
-        params: { 
-          editId: person.id, 
-          preview: isPreviewMode ? 'true' : 'false', 
-          token: previewToken || '',
-          sharedOwnerId: sharedTreeOwner?.id || '',
-        },
-      });
-    } else {
-      // Single tap - just view info (go to person detail page)
-      lastTapRef.current = { personId: person.id, time: now };
-      
-      // Small delay to distinguish from double tap
-      setTimeout(() => {
-        if (lastTapRef.current && lastTapRef.current.personId === person.id && (Date.now() - lastTapRef.current.time) >= DOUBLE_TAP_DELAY) {
-          setSelectedPerson(person);
-          router.push({
-            pathname: '/person/[id]',
-            params: { 
-              id: person.id, 
-              preview: isPreviewMode ? 'true' : 'false', 
-              token: previewToken || '',
-              sharedOwnerId: sharedTreeOwner?.id || '',
-            },
-          });
-          lastTapRef.current = null;
-        }
-      }, DOUBLE_TAP_DELAY);
+    // Double tap on same person → edit
+    if (lastTap && lastTap.personId === person.id && now - lastTap.time < DOUBLE_TAP_DELAY) {
+      openPersonEdit(person);
+      return;
     }
+
+    // Single tap → open view after short delay (cancelled by double-tap/dblclick)
+    lastTapRef.current = { personId: person.id, time: now };
+    if (singleTapTimerRef.current) {
+      clearTimeout(singleTapTimerRef.current);
+    }
+    const scheduledFor = person.id;
+    const scheduledAt = now;
+    singleTapTimerRef.current = setTimeout(() => {
+      const stillSame =
+        lastTapRef.current &&
+        lastTapRef.current.personId === scheduledFor &&
+        lastTapRef.current.time === scheduledAt;
+      if (stillSame) {
+        openPersonView(person);
+        lastTapRef.current = null;
+      }
+      singleTapTimerRef.current = null;
+    }, DOUBLE_TAP_DELAY);
   };
 
   const handleConvertToAccount = async () => {
@@ -2002,9 +2145,10 @@ export default function TreeScreen() {
   };
 
   // ============================================================================
-  // ZOOM & PAN - WEB SOLUTION avec react-zoom-pan-pinch
+  // ZOOM & PAN — web: react-zoom-pan-pinch | native: ZoomableView
   // ============================================================================
   const transformRef = useRef<any>(null);
+  const zoomableRef = useRef<any>(null);
 
   const MIN_ZOOM = 0.1;
   const MAX_ZOOM = 5;
@@ -2013,6 +2157,9 @@ export default function TreeScreen() {
   const resetToCenter = useCallback(() => {
     if (Platform.OS === 'web' && transformRef.current) {
       transformRef.current.resetTransform();
+    } else if (zoomableRef.current) {
+      zoomableRef.current.zoomTo(1);
+      zoomableRef.current.moveTo(0, 0);
     }
   }, []);
 
@@ -2028,6 +2175,9 @@ export default function TreeScreen() {
     
     if (Platform.OS === 'web' && transformRef.current) {
       transformRef.current.setTransform(0, 0, optimalScale);
+    } else if (zoomableRef.current) {
+      zoomableRef.current.zoomTo(optimalScale);
+      zoomableRef.current.moveTo(0, 0);
     }
   }, [svgWidth, svgHeight]);
 
@@ -2035,12 +2185,16 @@ export default function TreeScreen() {
   const zoomIn = useCallback(() => {
     if (Platform.OS === 'web' && transformRef.current) {
       transformRef.current.zoomIn(0.5);
+    } else if (zoomableRef.current) {
+      zoomableRef.current.zoomBy(0.25);
     }
   }, []);
 
   const zoomOut = useCallback(() => {
     if (Platform.OS === 'web' && transformRef.current) {
       transformRef.current.zoomOut(0.5);
+    } else if (zoomableRef.current) {
+      zoomableRef.current.zoomBy(-0.25);
     }
   }, []);
 
@@ -2305,9 +2459,14 @@ export default function TreeScreen() {
                 maxScale={MAX_ZOOM}
                 centerOnInit={false}
                 limitToBounds={false}
-                panning={{ velocityDisabled: false }}
+                panning={{
+                  velocityDisabled: false,
+                  // Don't steal clicks on member cards
+                  excluded: ['person-node', 'button', 'a'],
+                }}
                 pinch={{ step: 10 }}
-                doubleClick={{ mode: 'reset' }}
+                // IMPORTANT: must stay disabled — otherwise zoom "reset" eats double-click edit
+                doubleClick={{ disabled: true }}
                 wheel={{ step: 0.1 }}
               >
                 <TransformComponent
@@ -2321,33 +2480,52 @@ export default function TreeScreen() {
                     nodes={nodes}
                     getGenderColor={getGenderColor}
                     handlePersonPress={handlePersonPress}
+                    handlePersonDoublePress={handlePersonDoublePress}
                   />
                 </TransformComponent>
               </TransformWrapper>
-            ) : (
-              <ScrollView 
+            ) : ReactNativeZoomableView ? (
+              // Native: ZoomableView — nested ScrollViews collapse to 0 height on Android
+              <ReactNativeZoomableView
+                ref={zoomableRef}
                 style={{ flex: 1 }}
-                contentContainerStyle={{ minWidth: svgWidth, minHeight: svgHeight }}
-                horizontal={true}
-                showsHorizontalScrollIndicator={true}
-                showsVerticalScrollIndicator={true}
+                maxZoom={MAX_ZOOM}
+                minZoom={MIN_ZOOM}
+                zoomStep={0.25}
+                initialZoom={1}
+                bindToBorders={false}
+                contentWidth={svgWidth}
+                contentHeight={svgHeight}
+                doubleTapDelay={5000}
+                animatePin={false}
+              >
+                <TreeSvgContent 
+                  svgWidth={svgWidth}
+                  svgHeight={svgHeight}
+                  connections={connections}
+                  nodes={nodes}
+                  getGenderColor={getGenderColor}
+                  handlePersonPress={handlePersonPress}
+                  handlePersonDoublePress={handlePersonDoublePress}
+                />
+              </ReactNativeZoomableView>
+            ) : (
+              <ScrollView
+                style={{ flex: 1 }}
+                contentContainerStyle={{ width: svgWidth, height: svgHeight }}
                 maximumZoomScale={MAX_ZOOM}
                 minimumZoomScale={MIN_ZOOM}
                 bouncesZoom={true}
               >
-                <ScrollView
-                  nestedScrollEnabled={true}
-                  showsVerticalScrollIndicator={true}
-                >
-                  <TreeSvgContent 
-                    svgWidth={svgWidth}
-                    svgHeight={svgHeight}
-                    connections={connections}
-                    nodes={nodes}
-                    getGenderColor={getGenderColor}
-                    handlePersonPress={handlePersonPress}
-                  />
-                </ScrollView>
+                <TreeSvgContent 
+                  svgWidth={svgWidth}
+                  svgHeight={svgHeight}
+                  connections={connections}
+                  nodes={nodes}
+                  getGenderColor={getGenderColor}
+                  handlePersonPress={handlePersonPress}
+                  handlePersonDoublePress={handlePersonDoublePress}
+                />
               </ScrollView>
             )}
 

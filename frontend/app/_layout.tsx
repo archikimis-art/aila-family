@@ -369,7 +369,7 @@ const initPreconnect = () => {
       'https://www.googletagmanager.com',
       'https://www.google-analytics.com',
       'https://pagead2.googlesyndication.com',
-      'https://aila-backend-hc1m.onrender.com',
+      'https://aila-backend-hc1m-rubg.onrender.com',
     ];
     
     preconnects.forEach(url => {

@@ -1,0 +1,7 @@
+AILA Mobile Native — preview APK (refresh + auto-delete)
+Build ID: d8de6c7a-4e0b-4f87-a85e-1333be5aec24
+Status: FINISHED
+Créé: 2026-12-11 13:28:29 Europe/Paris
+Terminé: 2026-12-11 13:43:59 Europe/Paris
+Page: https://expo.dev/accounts/kimi93/projects/aila-family/builds/d8de6c7a-4e0b-4f87-a85e-1333be5aec24
+APK: https://expo.dev/artifacts/eas/HDv2QNIiJKT_fewYu5IE5q_FLsftzZiVQK4Ljd1CXRY.apk
