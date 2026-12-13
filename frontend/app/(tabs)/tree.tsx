@@ -38,7 +38,7 @@ import {
   TextInput,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Line, Circle, G, Text as SvgText, Rect, Defs, LinearGradient, Stop, Path } from 'react-native-svg';
 import { useAuth } from '@/context/AuthContext';
@@ -251,7 +251,8 @@ export default function TreeScreen() {
     previewToken: contextPreviewToken,
     enterPreviewMode,
     exitPreviewMode,
-    setPreviewData
+    setPreviewData,
+    syncFromStorage,
   } = require('@/context/PreviewContext').usePreview();
   
   // URL param is the ONLY source of truth for preview mode
@@ -455,25 +456,17 @@ export default function TreeScreen() {
           const message = error.response?.data?.detail || 'Erreur lors de l\'acceptation de l\'invitation';
           setInviteMessage(`❌ ${message}`);
           setTimeout(() => setInviteMessage(null), 5000);
-          // Load normal data
+          // Load normal data after failed invite accept
           loadData();
         }
-      } else {
-        loadData();
       }
+      // Normal tree load is handled by useFocusEffect below
     };
     
     handleInvite();
   }, [inviteToken, user]);
 
-  useEffect(() => {
-    // Don't load user's own data if viewing a shared tree
-    if (!inviteToken && !sharedOwnerId) {
-      loadData();
-    }
-  }, [isPreviewMode, sharedOwnerId]);
-
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     try {
       // ============================================================================
       // PREVIEW MODE: Use PreviewContext to manage data
@@ -483,12 +476,19 @@ export default function TreeScreen() {
         
         // Enter preview mode in context
         await enterPreviewMode();
-        
-        // If context already has data, use it
-        if (previewPersons.length > 0) {
-          console.log('[SECURITY] Using existing preview data from context:', previewPersons.length, 'persons');
-          setPreviewToken(contextPreviewToken);
+
+        // Always re-sync from AsyncStorage first (picks up deletes/edits from person screen)
+        await syncFromStorage();
+        const storedPersonsRaw = await AsyncStorage.getItem('preview_persons');
+        const storedCount = storedPersonsRaw ? JSON.parse(storedPersonsRaw).length : 0;
+
+        if (storedCount > 0) {
+          console.log('[SECURITY] Preview synced from storage:', storedCount, 'persons');
+          const token =
+            (await AsyncStorage.getItem('preview_token')) || contextPreviewToken;
+          setPreviewToken(token);
           setLoading(false);
+          setRefreshing(false);
           return;
         }
         
@@ -551,7 +551,23 @@ export default function TreeScreen() {
       setLoading(false);
       setRefreshing(false);
     }
-  };
+  }, [
+    isPreviewMode,
+    user,
+    enterPreviewMode,
+    exitPreviewMode,
+    setPreviewData,
+    syncFromStorage,
+  ]);
+
+  // Load on mount / mode change, and whenever the tree regains focus (after delete/edit/add)
+  useFocusEffect(
+    useCallback(() => {
+      if (!inviteToken && !sharedOwnerId) {
+        loadData();
+      }
+    }, [inviteToken, sharedOwnerId, loadData])
+  );
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
