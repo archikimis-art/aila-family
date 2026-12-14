@@ -1,0 +1,15 @@
+name: Garder le serveur éveillé
+
+on:
+  schedule:
+    # Toutes les 5 minutes. Render éteint le service gratuit après 15 minutes sans visite.
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Réveiller l'API
+        run: curl --fail --silent --show-error --max-time 120 --retry 2 --retry-delay 5 --retry-all-errors https://aila-backend-hc1m-rubg.onrender.com/api/health
