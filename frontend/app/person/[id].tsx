@@ -215,6 +215,10 @@ export default function PersonDetailScreen() {
     }
   };
 
+  const handleDeleteRequest = () => {
+    setShowDeleteConfirm(true);
+  };
+
   const handleDelete = async () => {
     setShowDeleteConfirm(false);
     setDeleting(true);
