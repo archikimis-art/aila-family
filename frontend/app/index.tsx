@@ -308,9 +308,6 @@ export default function WelcomeScreen() {
               </View>
               {/* Deuxième ligne - Guides SEO */}
               <View style={styles.guidesContainerSecondary}>
-                <TouchableOpacity style={styles.guideChipSmall} onPress={() => router.push('/retrouver-ancetres-gratuitement')}>
-                  <Text style={styles.guideChipTextSmall}>{t('home.ancestors')}</Text>
-                </TouchableOpacity>
                 <TouchableOpacity style={styles.guideChipSmall} onPress={() => router.push('/genealogie-debutant-guide')}>
                   <Text style={styles.guideChipTextSmall}>{t('home.beginner')}</Text>
                 </TouchableOpacity>
