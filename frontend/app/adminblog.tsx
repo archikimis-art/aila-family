@@ -16,7 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // Backend API URL (même que admin.tsx)
-const PRODUCTION_API_URL = 'https://aila-backend-hc1m.onrender.com/api';
+const PRODUCTION_API_URL = 'https://aila-backend-hc1m-rubg.onrender.com/api';
 const getApiUrl = () => {
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
     const hostname = window.location.hostname;
