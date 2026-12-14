@@ -6,9 +6,47 @@
   <!-- Page d'accueil - Priorité maximale -->
   <url>
     <loc>https://www.aila.family/</loc>
-    <lastmod>2026-01-28</lastmod>
+    <lastmod>2026-12-14</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.aila.family/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.aila.family/en"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.aila.family/es"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://www.aila.family/pt"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://www.aila.family/de"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://www.aila.family/it"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.aila.family/"/>
+  </url>
+
+  <url>
+    <loc>https://www.aila.family/en</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+  </url>
+  <url>
+    <loc>https://www.aila.family/es</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+  </url>
+  <url>
+    <loc>https://www.aila.family/pt</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+  </url>
+  <url>
+    <loc>https://www.aila.family/de</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+  </url>
+  <url>
+    <loc>https://www.aila.family/it</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
   </url>
   
   <!-- NOUVELLES PAGES - Gamification & Communauté -->

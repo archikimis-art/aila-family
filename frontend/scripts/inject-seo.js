@@ -956,6 +956,209 @@ function createStaticPage(pageName, pageData) {
   return true;
 }
 
+const languageHomes = {
+  en: {
+    htmlLang: 'en',
+    locale: 'en_US',
+    title: 'Free Family Tree App | AÏLA — Create and Share Your Tree',
+    description: 'Create a private family tree and share it with your relatives. Free to start, with a demo and no account. Each person sees AÏLA in their own language.',
+    h1: 'Create your family tree and share it',
+    lead: 'AÏLA is a private family tree your relatives can fill in together. It is free to start, and each person sees it in their own language.',
+    features: [
+      ['A tree you build together', 'Add parents, children and spouses. The picture of the family updates as you go.'],
+      ['A demo before any account', 'Open the Martin family, click a person, add someone. No sign-up required to try.'],
+      ['A free copy of your tree', 'Once you have an account, download a JSON or GEDCOM file and keep it.'],
+    ],
+    demo: 'Try the demo',
+    account: 'Create my tree',
+    faqTitle: 'Questions',
+    faq: [
+      ['Is AÏLA free?', 'Yes to start. You can build and share the tree without paying. A premium option removes ads.'],
+      ['Can my family use another language?', 'Yes. The app follows the language of the phone or browser: English, French, Spanish, Portuguese, German or Italian.'],
+    ],
+  },
+  es: {
+    htmlLang: 'es',
+    locale: 'es_ES',
+    title: 'Árbol genealógico gratis | AÏLA — Crea y comparte el de tu familia',
+    description: 'Crea el árbol privado de tu familia y compártelo. Empieza gratis, con una demo y sin cuenta. Cada persona ve AÏLA en su idioma.',
+    h1: 'Crea el árbol genealógico de tu familia',
+    lead: 'AÏLA es un árbol privado que la familia completa junta. Se empieza gratis, y cada persona lo ve en su idioma.',
+    features: [
+      ['Un árbol que se construye juntos', 'Añade padres, hijos y parejas. El dibujo de la familia se actualiza al momento.'],
+      ['Una demo sin cuenta', 'Abre la familia Martín, pulsa una persona, añade a alguien. No hace falta registrarse para probar.'],
+      ['Una copia gratuita', 'Con una cuenta, descarga el árbol en JSON o GEDCOM y consérvalo.'],
+    ],
+    demo: 'Probar la demo',
+    account: 'Crear mi árbol',
+    faqTitle: 'Preguntas',
+    faq: [
+      ['¿AÏLA es gratis?', 'Sí para empezar. Puedes crear y compartir el árbol sin pagar. Una opción premium quita la publicidad.'],
+      ['¿Mi familia puede usar otro idioma?', 'Sí. La aplicación sigue el idioma del teléfono o del navegador: español, francés, inglés, portugués, alemán o italiano.'],
+    ],
+  },
+  pt: {
+    htmlLang: 'pt',
+    locale: 'pt_BR',
+    title: 'Árvore genealógica grátis | AÏLA — Crie e compartilhe a da sua família',
+    description: 'Crie a árvore privada da sua família e compartilhe. Comece grátis, com uma demonstração e sem conta. Cada pessoa vê o AÏLA no próprio idioma.',
+    h1: 'Crie a árvore genealógica da sua família',
+    lead: 'O AÏLA é uma árvore privada que a família preenche junta. Começa grátis, e cada pessoa vê no próprio idioma.',
+    features: [
+      ['Uma árvore feita em conjunto', 'Adicione pais, filhos e cônjuges. O desenho da família se atualiza na hora.'],
+      ['Uma demo sem conta', 'Abra a família Martin, toque numa pessoa, acrescente alguém. Não precisa cadastrar para experimentar.'],
+      ['Uma cópia gratuita', 'Com uma conta, baixe a árvore em JSON ou GEDCOM e guarde.'],
+    ],
+    demo: 'Experimentar a demo',
+    account: 'Criar minha árvore',
+    faqTitle: 'Perguntas',
+    faq: [
+      ['O AÏLA é grátis?', 'Sim para começar. Dá para criar e compartilhar a árvore sem pagar. Uma opção premium tira os anúncios.'],
+      ['Minha família pode usar outro idioma?', 'Sim. O aplicativo segue o idioma do celular ou do navegador: português, francês, inglês, espanhol, alemão ou italiano.'],
+    ],
+  },
+  de: {
+    htmlLang: 'de',
+    locale: 'de_DE',
+    title: 'Stammbaum kostenlos erstellen | AÏLA — Familienstammbaum teilen',
+    description: 'Erstellen Sie den privaten Stammbaum Ihrer Familie und teilen Sie ihn. Kostenlos starten, mit einer Demo und ohne Konto. Jede Person sieht AÏLA in ihrer Sprache.',
+    h1: 'Erstellen Sie den Stammbaum Ihrer Familie',
+    lead: 'AÏLA ist ein privater Stammbaum, den die Familie gemeinsam ausfüllt. Der Start ist kostenlos, und jede Person sieht ihn in ihrer Sprache.',
+    features: [
+      ['Ein Baum, den Sie gemeinsam bauen', 'Eltern, Kinder und Partner eintragen. Die Familienzeichnung aktualisiert sich sofort.'],
+      ['Eine Demo ohne Konto', 'Öffnen Sie die Familie Martin, tippen Sie auf eine Person, fügen Sie jemanden hinzu. Zum Ausprobieren ist kein Konto nötig.'],
+      ['Eine kostenlose Kopie', 'Mit einem Konto laden Sie den Baum als JSON oder GEDCOM herunter und behalten ihn.'],
+    ],
+    demo: 'Demo ausprobieren',
+    account: 'Meinen Stammbaum erstellen',
+    faqTitle: 'Fragen',
+    faq: [
+      ['Ist AÏLA kostenlos?', 'Ja zum Start. Sie können den Baum erstellen und teilen, ohne zu zahlen. Eine Premium-Option entfernt die Werbung.'],
+      ['Kann meine Familie eine andere Sprache nutzen?', 'Ja. Die App folgt der Sprache des Telefons oder Browsers: Deutsch, Französisch, Englisch, Spanisch, Portugiesisch oder Italienisch.'],
+    ],
+  },
+  it: {
+    htmlLang: 'it',
+    locale: 'it_IT',
+    title: 'Albero genealogico gratis | AÏLA — Crea e condividi quello di famiglia',
+    description: 'Crea l\'albero privato della tua famiglia e condividilo. Inizia gratis, con una demo e senza account. Ogni persona vede AÏLA nella propria lingua.',
+    h1: 'Crea l\'albero genealogico della tua famiglia',
+    lead: 'AÏLA è un albero privato che la famiglia compila insieme. Si inizia gratis, e ogni persona lo vede nella propria lingua.',
+    features: [
+      ['Un albero costruito insieme', 'Aggiungi genitori, figli e coniugi. Il disegno della famiglia si aggiorna subito.'],
+      ['Una demo senza account', 'Apri la famiglia Martin, tocca una persona, aggiungine un\'altra. Per provare non serve registrarsi.'],
+      ['Una copia gratuita', 'Con un account scarichi l\'albero in JSON o GEDCOM e lo conservi.'],
+    ],
+    demo: 'Prova la demo',
+    account: 'Crea il mio albero',
+    faqTitle: 'Domande',
+    faq: [
+      ['AÏLA è gratis?', 'Sì per iniziare. Puoi creare e condividere l\'albero senza pagare. Un\'opzione premium toglie la pubblicità.'],
+      ['La mia famiglia può usare un\'altra lingua?', 'Sì. L\'app segue la lingua del telefono o del browser: italiano, francese, inglese, spagnolo, portoghese o tedesco.'],
+    ],
+  },
+};
+
+function hreflangBlock() {
+  const links = [
+    ['fr', 'https://www.aila.family/'],
+    ['en', 'https://www.aila.family/en'],
+    ['es', 'https://www.aila.family/es'],
+    ['pt', 'https://www.aila.family/pt'],
+    ['de', 'https://www.aila.family/de'],
+    ['it', 'https://www.aila.family/it'],
+    ['x-default', 'https://www.aila.family/'],
+  ];
+  return links.map(([lang, href]) => `  <link rel="alternate" hreflang="${lang}" href="${href}" />`).join('\n');
+}
+
+function languageSwitcher(current) {
+  const items = [
+    ['fr', '/', 'FR'],
+    ['en', '/en', 'EN'],
+    ['es', '/es', 'ES'],
+    ['pt', '/pt', 'PT'],
+    ['de', '/de', 'DE'],
+    ['it', '/it', 'IT'],
+  ];
+  return items.map(([code, href, label]) => {
+    if (code === current) return `<strong>${label}</strong>`;
+    return `<a href="${href}">${label}</a>`;
+  }).join(' · ');
+}
+
+function createLanguageHome(code, page) {
+  const pageDir = path.join(distPath, code);
+  const pageFile = path.join(pageDir, 'index.html');
+  if (!fs.existsSync(pageDir)) fs.mkdirSync(pageDir, { recursive: true });
+
+  const features = page.features.map(([title, text]) => `<h2>${title}</h2><p>${text}</p>`).join('\n');
+  const faq = page.faq.map(([q, a]) => `<p><strong>${q}</strong><br>${a}</p>`).join('\n');
+  const html = `<!DOCTYPE html>
+<html lang="${page.htmlLang}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${page.title}</title>
+  <meta name="description" content="${page.description}" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://www.aila.family/${code}" />
+${hreflangBlock()}
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://www.aila.family/${code}" />
+  <meta property="og:title" content="${page.title}" />
+  <meta property="og:description" content="${page.description}" />
+  <meta property="og:site_name" content="AÏLA" />
+  <meta property="og:locale" content="${page.locale}" />
+  <meta property="og:image" content="https://www.aila.family/og-image.svg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="${page.title}" />
+  <meta name="twitter:description" content="${page.description}" />
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"WebSite","name":"AÏLA","url":"https://www.aila.family/${code}","inLanguage":"${page.htmlLang}","description":"${page.description.replace(/"/g, '\\"')}"}
+  </script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0A1628; color: #E2E8F0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.7; }
+    .container { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
+    .langs { color: #8BA1B7; margin-bottom: 28px; }
+    .langs a, .langs strong { color: #D4AF37; margin: 0 4px; text-decoration: none; }
+    h1 { color: #D4AF37; font-size: 2em; margin-bottom: 12px; }
+    h2 { color: #D4AF37; font-size: 1.2em; margin-top: 28px; }
+    p { color: #B8C5D6; margin: 10px 0; }
+    .cta { display: inline-block; margin: 8px 8px 0 0; padding: 12px 22px; border-radius: 24px; text-decoration: none; font-weight: 700; }
+    .cta-primary { background: #D4AF37; color: #0A1628; }
+    .cta-secondary { border: 2px solid #D4AF37; color: #D4AF37; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav class="langs">${languageSwitcher(code)}</nav>
+    <h1>${page.h1}</h1>
+    <p>${page.lead}</p>
+    <p>
+      <a class="cta cta-primary" href="/tree?preview=true&amp;lang=${code}">${page.demo}</a>
+      <a class="cta cta-secondary" href="/register?lang=${code}">${page.account}</a>
+    </p>
+    ${features}
+    <h2>${page.faqTitle}</h2>
+    ${faq}
+  </div>
+</body>
+</html>`;
+  fs.writeFileSync(pageFile, html, 'utf8');
+}
+
+function addHreflangToFrenchHome() {
+  const file = path.join(distPath, 'index.html');
+  if (!fs.existsSync(file)) return;
+  let html = fs.readFileSync(file, 'utf8');
+  if (html.includes('hreflang="x-default"')) return;
+  html = html.replace('</head>', hreflangBlock() + '\n</head>');
+  fs.writeFileSync(file, html, 'utf8');
+  console.log('   ✅ Hreflang ajouté sur l accueil français');
+}
+
 // Main execution
 console.log('📁 Processing HTML files in dist/...');
 const result = processAllHTMLFiles(distPath);
@@ -968,6 +1171,14 @@ for (const [pageName, pageData] of Object.entries(staticPages)) {
     console.log(`   ✅ Created static page: /${pageName}`);
   }
 }
+
+console.log('');
+console.log('🌍 Creating language homepages...');
+for (const [code, page] of Object.entries(languageHomes)) {
+  createLanguageHome(code, page);
+  console.log(`   ✅ Created language home: /${code}`);
+}
+addHreflangToFrenchHome();
 
 console.log('');
 console.log('🎉 SEO Injection Complete!');

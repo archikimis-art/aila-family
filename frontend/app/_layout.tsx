@@ -44,13 +44,53 @@ const initSEO = () => {
     seoMark.content = 'true';
     document.head.appendChild(seoMark);
 
-    // Title optimisé - AILA FAMILLE en premier
-    document.title = 'AILA Famille - Arbre Généalogique Gratuit | AÏLA Family App';
+    const homeSeo: Record<string, { title: string; description: string; locale: string }> = {
+      fr: {
+        title: 'AILA Famille - Arbre Généalogique Gratuit en Ligne | AÏLA Family App',
+        description: 'AILA Famille : créez votre arbre généalogique gratuitement. AÏLA est l\'application famille pour visualiser et partager votre histoire familiale. Rejoignez la communauté AILA !',
+        locale: 'fr_FR',
+      },
+      en: {
+        title: 'Free Family Tree App | AÏLA — Create and Share Your Tree',
+        description: 'Create a private family tree and share it with your relatives. Free to start, with a demo and no account. Each person sees AÏLA in their own language.',
+        locale: 'en_US',
+      },
+      es: {
+        title: 'Árbol genealógico gratis | AÏLA — Crea y comparte el de tu familia',
+        description: 'Crea el árbol privado de tu familia y compártelo. Empieza gratis, con una demo y sin cuenta. Cada persona ve AÏLA en su idioma.',
+        locale: 'es_ES',
+      },
+      pt: {
+        title: 'Árvore genealógica grátis | AÏLA — Crie e compartilhe a da sua família',
+        description: 'Crie a árvore privada da sua família e compartilhe. Comece grátis, com uma demonstração e sem conta. Cada pessoa vê o AÏLA no próprio idioma.',
+        locale: 'pt_BR',
+      },
+      de: {
+        title: 'Stammbaum kostenlos erstellen | AÏLA — Familienstammbaum teilen',
+        description: 'Erstellen Sie den privaten Stammbaum Ihrer Familie und teilen Sie ihn. Kostenlos starten, mit einer Demo und ohne Konto. Jede Person sieht AÏLA in ihrer Sprache.',
+        locale: 'de_DE',
+      },
+      it: {
+        title: 'Albero genealogico gratis | AÏLA — Crea e condividi quello di famiglia',
+        description: 'Crea l\'albero privato della tua famiglia e condividilo. Inizia gratis, con una demo e senza account. Ogni persona vede AÏLA nella propria lingua.',
+        locale: 'it_IT',
+      },
+    };
+    const pathName = window.location.pathname.replace(/\/$/, '') || '/';
+    const langParam = new URLSearchParams(window.location.search).get('lang') || '';
+    const homeLang = pathName === '/' && homeSeo[langParam] ? langParam : 'fr';
+    const activeHome = homeSeo[homeLang];
+
+    // Title optimisé - AILA FAMILLE en premier, ou la langue demandée sur l'accueil
+    document.title = pathName === '/' ? activeHome.title : 'AILA Famille - Arbre Généalogique Gratuit | AÏLA Family App';
+    if (pathName === '/' && homeLang !== 'fr') {
+      document.documentElement.lang = homeLang;
+    }
     
     // Meta Description optimisée avec AILA FAMILLE
     const metaDesc = document.createElement('meta');
     metaDesc.name = 'description';
-    metaDesc.content = 'AILA Famille : créez votre arbre généalogique gratuitement. AÏLA est l\'application famille pour visualiser et partager votre histoire familiale. Rejoignez la communauté AILA !';
+    metaDesc.content = pathName === '/' ? activeHome.description : homeSeo.fr.description;
     document.head.appendChild(metaDesc);
     
     // Google AdSense Verification
@@ -101,21 +141,34 @@ const initSEO = () => {
     linkCanonical.href = window.location.href.split('?')[0].replace(/\/$/, '') || 'https://www.aila.family';
     document.head.appendChild(linkCanonical);
     
-    // Alternate hreflang pour SEO international
-    const linkHreflang = document.createElement('link');
-    linkHreflang.rel = 'alternate';
-    linkHreflang.hreflang = 'fr';
-    linkHreflang.href = 'https://www.aila.family/';
-    document.head.appendChild(linkHreflang);
+    // Alternate hreflang : une URL d'accueil par langue
+    if (pathName === '/') {
+      const alternates: Array<[string, string]> = [
+        ['fr', 'https://www.aila.family/'],
+        ['en', 'https://www.aila.family/en'],
+        ['es', 'https://www.aila.family/es'],
+        ['pt', 'https://www.aila.family/pt'],
+        ['de', 'https://www.aila.family/de'],
+        ['it', 'https://www.aila.family/it'],
+        ['x-default', 'https://www.aila.family/'],
+      ];
+      alternates.forEach(([hreflang, href]) => {
+        const link = document.createElement('link');
+        link.rel = 'alternate';
+        link.hreflang = hreflang;
+        link.href = href;
+        document.head.appendChild(link);
+      });
+    }
     
     // Open Graph optimisé - AILA FAMILLE
     const ogTags = [
       { property: 'og:type', content: 'website' },
       { property: 'og:url', content: 'https://www.aila.family/' },
-      { property: 'og:title', content: 'AILA Famille - Arbre Généalogique Gratuit' },
-      { property: 'og:description', content: 'AILA Famille : créez et partagez votre arbre généalogique gratuitement. Application famille collaborative.' },
+      { property: 'og:title', content: pathName === '/' ? activeHome.title : 'AILA Famille - Arbre Généalogique Gratuit' },
+      { property: 'og:description', content: pathName === '/' ? activeHome.description : 'AILA Famille : créez et partagez votre arbre généalogique gratuitement. Application famille collaborative.' },
       { property: 'og:site_name', content: 'AILA Famille' },
-      { property: 'og:locale', content: 'fr_FR' },
+      { property: 'og:locale', content: pathName === '/' ? activeHome.locale : 'fr_FR' },
       { property: 'og:image', content: 'https://www.aila.family/og-image.svg' },
       { property: 'og:image:width', content: '1200' },
       { property: 'og:image:height', content: '630' },
@@ -450,7 +503,6 @@ export default function RootLayout() {
   const pathname = usePathname();
 
   useEffect(() => {
-    // Performance: Preconnect first (fastest)
     initPreconnect();
     
     // Critical: SEO meta tags

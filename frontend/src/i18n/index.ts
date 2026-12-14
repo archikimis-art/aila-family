@@ -98,10 +98,24 @@ i18n
     },
   });
 
+// ?lang=es sur un lien d'accueil l'emporte sur la langue déjà enregistrée
+export const languageFromLocation = (): string | null => {
+  if (typeof window === 'undefined') return null;
+  try {
+    const code = new URLSearchParams(window.location.search).get('lang');
+    if (code && LANGUAGES.some((l) => l.code === code)) return code;
+  } catch (e) {
+    console.error('Error reading lang param:', e);
+  }
+  return null;
+};
+
 // Initialisation asynchrone de la langue (uniquement en navigateur, évite "window is not defined" au build)
 if (typeof window !== 'undefined') {
   (async () => {
-    const savedLang = await loadSavedLanguage();
+    const fromUrl = languageFromLocation();
+    const savedLang = fromUrl || await loadSavedLanguage();
+    if (fromUrl) await saveLanguage(fromUrl);
     if (savedLang !== i18n.language) {
       await i18n.changeLanguage(savedLang);
     }
