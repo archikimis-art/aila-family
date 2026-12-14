@@ -48,6 +48,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import EventAnimation from '@/components/EventAnimation';
 import AdBanner from '@/components/AdBanner';
 import ExcelImport from '@/components/ExcelImport';
+import { onPersonDeleted } from '@/services/treeSync';
 import { useTranslation } from 'react-i18next';
 
 // Import conditionnel pour le web
@@ -272,6 +273,15 @@ export default function TreeScreen() {
   
   // The displayed data depends on mode
   const persons = isPreviewMode ? previewPersons : userPersons;
+
+  useEffect(() => {
+    return onPersonDeleted((personId) => {
+      if (isPreviewMode) return;
+      setUserPersons((current) => current.filter((item) => item.id !== personId));
+      setUserLinks((current) => current.filter((item) => item.person_id_1 !== personId && item.person_id_2 !== personId));
+      setIsFromCache(false);
+    });
+  }, [isPreviewMode]);
   const links = isPreviewMode ? previewLinks : userLinks;
   const setPersons = isPreviewMode ? () => {} : setUserPersons; // No-op in preview
   const setLinks = isPreviewMode ? () => {} : setUserLinks; // No-op in preview

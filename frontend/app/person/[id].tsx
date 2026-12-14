@@ -15,6 +15,8 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { personsAPI, linksAPI, previewAPI } from '@/services/api';
+import { usePreview } from '@/context/PreviewContext';
+import { notifyPersonDeleted } from '@/services/treeSync';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import ConfirmDialog from '@/components/ConfirmDialog';
 
@@ -107,6 +109,7 @@ export default function PersonDetailScreen() {
   const [deleting, setDeleting] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const { t } = useTranslation();
+  const { setPreviewData } = usePreview();
 
   // Edit fields
   const [firstName, setFirstName] = useState('');
@@ -226,19 +229,21 @@ export default function PersonDetailScreen() {
         
         if (storedPersons) {
           const persons = JSON.parse(storedPersons);
-          const links = storedLinks ? JSON.parse(storedLinks) : [];
+          const storedFamilyLinks = storedLinks ? JSON.parse(storedLinks) : [];
           
-          // Remove the person
           const updatedPersons = persons.filter((p: Person) => p.id !== personId);
-          // Remove all links associated with this person
-          const updatedLinks = links.filter((l: FamilyLink) => 
+          const updatedLinks = storedFamilyLinks.filter((l: FamilyLink) => 
             l.person_id_1 !== personId && l.person_id_2 !== personId
           );
           
-          // Save back to AsyncStorage
-          await AsyncStorage.setItem(PREVIEW_PERSONS_KEY, JSON.stringify(updatedPersons));
-          await AsyncStorage.setItem(PREVIEW_LINKS_KEY, JSON.stringify(updatedLinks));
-          console.log('[PersonDetail] Deleted from AsyncStorage - remaining persons:', updatedPersons.length);
+          const token = previewToken || await AsyncStorage.getItem(PREVIEW_TOKEN_KEY);
+          if (token) {
+            await setPreviewData(updatedPersons, updatedLinks, token);
+          } else {
+            await AsyncStorage.setItem(PREVIEW_PERSONS_KEY, JSON.stringify(updatedPersons));
+            await AsyncStorage.setItem(PREVIEW_LINKS_KEY, JSON.stringify(updatedLinks));
+          }
+          console.log('[PersonDetail] Deleted from preview - remaining persons:', updatedPersons.length);
         }
         
         // Also try API (may fail but that's ok)
@@ -253,6 +258,7 @@ export default function PersonDetailScreen() {
         // Delete from authenticated user's data
         console.log('Deleting from authenticated:', personId);
         await personsAPI.delete(personId);
+        notifyPersonDeleted(personId);
       }
       
       // IMPORTANT: Clear tree cache to prevent ghost data

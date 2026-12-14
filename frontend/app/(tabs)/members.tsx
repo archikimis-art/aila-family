@@ -17,6 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/context/AuthContext';
 import { usePreview } from '@/context/PreviewContext';
 import { personsAPI } from '@/services/api';
+import { onPersonDeleted } from '@/services/treeSync';
 import AdBanner from '@/components/AdBanner';
 import { useTranslation } from 'react-i18next';
 
@@ -45,6 +46,13 @@ export default function MembersScreen() {
 
   // SECURITY: The displayed persons depend ONLY on isPreviewMode
   const persons = isPreviewMode ? previewPersons : userPersons;
+
+  useEffect(() => {
+    return onPersonDeleted((personId) => {
+      if (isPreviewMode) return;
+      setUserPersons((current) => current.filter((item) => item.id !== personId));
+    });
+  }, [isPreviewMode]);
 
   // Load user data only when NOT in preview mode
   useEffect(() => {
