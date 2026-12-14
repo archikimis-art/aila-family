@@ -31,6 +31,7 @@ export default function ProfileScreen() {
   const [loggingOut, setLoggingOut] = useState(false);
   const [clearingTree, setClearingTree] = useState(false);
   const [downloadingJSON, setDownloadingJSON] = useState(false);
+  const [downloadingGedcom, setDownloadingGedcom] = useState(false);
   const [exportingPDF, setExportingPDF] = useState(false);
   const [exportingExcel, setExportingExcel] = useState(false);
 
@@ -331,6 +332,48 @@ export default function ProfileScreen() {
       }
     } finally {
       setDownloadingJSON(false);
+    }
+  };
+
+  const handleDownloadGedcom = async () => {
+    if (!user) {
+      if (Platform.OS === 'web') {
+        window.alert('Connectez-vous pour télécharger une copie de votre arbre.');
+      } else {
+        Alert.alert('Information', 'Connectez-vous pour télécharger une copie de votre arbre.');
+      }
+      return;
+    }
+
+    setDownloadingGedcom(true);
+    try {
+      const response = await exportAPI.downloadGedcom();
+      const content = response.data?.content || '';
+      const filename = response.data?.filename || `aila_tree_${new Date().toISOString().slice(0, 10)}.ged`;
+
+      if (Platform.OS === 'web') {
+        const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+        const url = window.URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        window.URL.revokeObjectURL(url);
+        window.alert('Copie GEDCOM téléchargée. Vous pouvez la rouvrir dans un autre logiciel de généalogie.');
+      } else {
+        Alert.alert('Export réussi', 'La copie GEDCOM a été générée. Sur mobile, ouvrez le site pour l’enregistrer.');
+      }
+    } catch (error: any) {
+      const errorMsg = error?.response?.data?.detail || 'Erreur lors du téléchargement.';
+      if (Platform.OS === 'web') {
+        window.alert(errorMsg);
+      } else {
+        Alert.alert('Erreur', errorMsg);
+      }
+    } finally {
+      setDownloadingGedcom(false);
     }
   };
 
@@ -957,6 +1000,22 @@ export default function ProfileScreen() {
                 <Ionicons name="download-outline" size={22} color="#4CAF50" />
               )}
               <Text style={styles.menuItemText}>{t('profileScreen.gdpr.downloadJSON')}</Text>
+              <Ionicons name="chevron-forward" size={20} color="#6B7C93" />
+            </TouchableOpacity>
+          )}
+
+          {user && (
+            <TouchableOpacity
+              style={styles.menuItem}
+              onPress={handleDownloadGedcom}
+              disabled={downloadingGedcom}
+            >
+              {downloadingGedcom ? (
+                <ActivityIndicator size="small" color="#D4AF37" />
+              ) : (
+                <Ionicons name="document-text-outline" size={22} color="#D4AF37" />
+              )}
+              <Text style={styles.menuItemText}>{t('profileScreen.gdpr.exportGedcom', { defaultValue: 'Télécharger une copie (GEDCOM)' })}</Text>
               <Ionicons name="chevron-forward" size={20} color="#6B7C93" />
             </TouchableOpacity>
           )}

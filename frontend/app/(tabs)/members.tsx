@@ -100,17 +100,6 @@ export default function MembersScreen() {
   }, [isPreviewMode, user]);
 
   const handleAddPerson = () => {
-    if (isPreviewMode && persons.length >= 10) {
-      Alert.alert(
-        t('membersScreen.limitReached'),
-        t('membersScreen.limitMessage'),
-        [
-          { text: t('common.cancel'), style: 'cancel' },
-          { text: t('membersScreen.createAccount'), onPress: () => router.push('/(auth)/register') },
-        ]
-      );
-      return;
-    }
     router.push({
       pathname: '/add-person',
       params: { preview: isPreviewMode ? 'true' : 'false', token: previewToken || '' },

@@ -289,6 +289,7 @@ export default function TreeScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [isFromCache, setIsFromCache] = useState(false);
+  const [loadWarning, setLoadWarning] = useState<string | null>(null);
   const [previewToken, setPreviewToken] = useState<string | null>(contextPreviewToken);
   const [selectedPerson, setSelectedPerson] = useState<Person | null>(null);
   const [sharedTreeOwner, setSharedTreeOwner] = useState<{id: string, name: string, role: string} | null>(null);
@@ -494,30 +495,45 @@ export default function TreeScreen() {
         // Enter preview mode in context
         await enterPreviewMode();
         
-        // If context already has data, use it
-        if (previewPersons.length > 0) {
+        // If context already has data, use it — sauf l'ancienne démo Dupont, remplacée par Famille Martin
+        const stockDupont = new Set([
+          'Jean DUPONT', 'Marie DUPONT', 'Pierre DUPONT', 'Sophie MARTIN', 'Lucas DUPONT', 'Emma DUPONT',
+        ]);
+        const previewNames = previewPersons.map((person) => `${person.first_name} ${person.last_name}`);
+        const isOldDupontDemo = previewNames.length === 6 && previewNames.every((name) => stockDupont.has(name));
+
+        if (previewPersons.length > 0 && !isOldDupontDemo) {
           console.log('[SECURITY] Using existing preview data from context:', previewPersons.length, 'persons');
           setPreviewToken(contextPreviewToken);
           setLoading(false);
           return;
         }
         
-        // Otherwise create fresh demo session
+        // Otherwise create fresh demo session (one retry: Render is often asleep)
         console.log('[SECURITY] Creating fresh demo session...');
-        try {
-          const response = await previewAPI.createDemoSession();
-          const token = response.data.session_token;
-          if (token) {
-            const demoPersons = response.data.persons || [];
-            const demoLinks = response.data.links || [];
-            
-            // Store in PreviewContext (this updates all components)
-            await setPreviewData(demoPersons, demoLinks, token);
-            setPreviewToken(token);
-            console.log('[SECURITY] Fresh demo session created with', demoPersons.length, 'demo persons');
+        let created = false;
+        for (let attempt = 0; attempt < 2 && !created; attempt++) {
+          try {
+            const response = await previewAPI.createDemoSession();
+            const token = response.data.session_token;
+            if (token) {
+              const demoPersons = response.data.persons || [];
+              const demoLinks = response.data.links || [];
+              await setPreviewData(demoPersons, demoLinks, token);
+              setPreviewToken(token);
+              setLoadWarning(null);
+              created = true;
+              console.log('[SECURITY] Fresh demo session created with', demoPersons.length, 'demo persons');
+            }
+          } catch (e: any) {
+            console.error('[SECURITY] Failed to create demo session:', e);
+            if (attempt === 0) {
+              await new Promise((resolve) => setTimeout(resolve, 2000));
+            }
           }
-        } catch (e: any) {
-          console.error('[SECURITY] Failed to create demo session:', e);
+        }
+        if (!created) {
+          setLoadWarning('Le serveur met du temps à répondre. Appuyez sur Réessayer : la démo n’est pas perdue.');
         }
         
         setLoading(false);
@@ -542,18 +558,29 @@ export default function TreeScreen() {
           setLoading(false);
         }
         
-        // Then fetch fresh data
+        // Then fetch fresh data. A slow or sleeping server must not wipe the cached tree.
         log('[LOAD] Fetching fresh data from server...');
-        const response = await treeAPI.getTree();
-        const freshPersons = response.data.persons || [];
-        const freshLinks = response.data.links || [];
-        
-        setUserPersons(freshPersons);
-        setUserLinks(freshLinks);
-        setIsFromCache(false);
-        
-        await saveToCache({ persons: freshPersons, links: freshLinks });
-        log('[LOAD] Fresh data loaded and cached');
+        let showedCache = !!(cachedData && cachedData.persons.length > 0);
+        try {
+          const response = await treeAPI.getTree();
+          const freshPersons = response.data.persons || [];
+          const freshLinks = response.data.links || [];
+          
+          setUserPersons(freshPersons);
+          setUserLinks(freshLinks);
+          setIsFromCache(false);
+          setLoadWarning(null);
+          
+          await saveToCache({ persons: freshPersons, links: freshLinks });
+          log('[LOAD] Fresh data loaded and cached');
+        } catch (fetchError) {
+          console.error('Error loading tree:', fetchError);
+          setLoadWarning(
+            showedCache
+              ? 'Connexion lente : l’arbre affiché est celui enregistré sur cet appareil.'
+              : 'Le serveur met du temps à répondre. Réessayez dans un instant : votre arbre n’est pas effacé.'
+          );
+        }
       }
     } catch (error) {
       console.error('Error loading tree:', error);
@@ -568,16 +595,24 @@ export default function TreeScreen() {
     setIsFromCache(false);
     try {
       if (isPreviewMode) {
-        // SECURITY: On refresh in preview mode, create fresh demo session
-        console.log('[SECURITY] Refresh: Creating fresh demo session...');
-        
-        const response = await previewAPI.createDemoSession();
-        const token = response.data.session_token;
+        const token = previewToken || contextPreviewToken;
         if (token) {
-          const demoPersons = response.data.persons || [];
-          const demoLinks = response.data.links || [];
-          await setPreviewData(demoPersons, demoLinks, token);
-          setPreviewToken(token);
+          const session = await previewAPI.getSession(token);
+          const nextPersons = session.data.persons || [];
+          const nextLinks = session.data.links || [];
+          if (nextPersons.length > 0) {
+            await setPreviewData(nextPersons, nextLinks, token);
+            setPreviewToken(token);
+            setLoadWarning(null);
+          }
+        } else if (previewPersons.length === 0) {
+          const response = await previewAPI.createDemoSession();
+          const token = response.data.session_token;
+          if (token) {
+            await setPreviewData(response.data.persons || [], response.data.links || [], token);
+            setPreviewToken(token);
+            setLoadWarning(null);
+          }
         }
       } else if (user) {
         const response = await treeAPI.getTree();
@@ -587,13 +622,19 @@ export default function TreeScreen() {
         setUserLinks(freshLinks);
         // Update cache
         await saveToCache({ persons: freshPersons, links: freshLinks });
+        setLoadWarning(null);
       }
     } catch (error) {
       console.error('Error refreshing tree:', error);
+      setLoadWarning(
+        (isPreviewMode ? previewPersons.length : userPersons.length) > 0
+          ? 'Impossible de joindre le serveur. L’arbre affiché reste celui de cet appareil.'
+          : 'Le serveur met du temps à répondre. Réessayez dans un instant.'
+      );
     } finally {
       setRefreshing(false);
     }
-  }, [isPreviewMode, user]);
+  }, [isPreviewMode, user, previewToken, contextPreviewToken, previewPersons.length, userPersons.length]);
 
   const handleExcelImported = async (count: number) => {
     Alert.alert(t('common.success'), t('treeScreen.importSuccess', { count }));
@@ -620,17 +661,6 @@ export default function TreeScreen() {
   }, [userPersons, userLinks, isFromCache, isPreviewMode, user]);
 
   const handleAddPerson = () => {
-    if (isPreviewMode && persons.length >= 10) {
-      Alert.alert(
-        t('membersScreen.limitReached'),
-        t('treeScreen.previewLimit'),
-        [
-          { text: t('common.cancel'), style: 'cancel' },
-          { text: t('membersScreen.createAccount'), onPress: () => router.push('/(auth)/register') },
-        ]
-      );
-      return;
-    }
     router.push({
       pathname: '/add-person',
       params: { 
@@ -2281,29 +2311,50 @@ export default function TreeScreen() {
         </View>
       )}
 
+      {loadWarning && persons.length > 0 && (
+        <View style={[styles.previewBanner, { backgroundColor: '#8A6A12' }]}>
+          <Text style={styles.previewBannerText}>{loadWarning}</Text>
+          <TouchableOpacity onPress={loadData}>
+            <Text style={styles.previewBannerText}>Réessayer</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
       {/* Tree View with Zoom & Pan - SOLUTION WEB */}
       <View style={styles.treeContainer}>
         {persons.length === 0 ? (
           <View style={styles.emptyState}>
             <Ionicons name="git-branch-outline" size={80} color="#2A3F5A" />
-            <Text style={styles.emptyTitle}>{t('treeScreen.empty.title')}</Text>
-            <Text style={styles.emptySubtitle}>
-              {t('treeScreen.empty.subtitle')}
-            </Text>
-            <TouchableOpacity style={styles.emptyButton} onPress={handleAddPerson}>
-              <Ionicons name="add" size={24} color="#0A1628" />
-              <Text style={styles.emptyButtonText}>{t('treeScreen.empty.addFirst')}</Text>
-            </TouchableOpacity>
-            
-            {/* Excel Import - Also visible when tree is empty */}
-            <View style={styles.emptyImportContainer}>
-              <Text style={styles.emptyImportText}>{t('treeScreen.empty.orImport', { defaultValue: 'ou importez depuis Excel' })}</Text>
-              <ExcelImport 
-                variant="button"
-                previewToken={isPreviewMode ? previewToken : null}
-                onImportSuccess={handleExcelImported}
-              />
-            </View>
+            {loadWarning ? (
+              <>
+                <Text style={styles.emptyTitle}>Connexion en cours</Text>
+                <Text style={styles.emptySubtitle}>{loadWarning}</Text>
+                <TouchableOpacity style={styles.emptyButton} onPress={loadData}>
+                  <Ionicons name="refresh" size={24} color="#0A1628" />
+                  <Text style={styles.emptyButtonText}>Réessayer</Text>
+                </TouchableOpacity>
+              </>
+            ) : (
+              <>
+                <Text style={styles.emptyTitle}>{t('treeScreen.empty.title')}</Text>
+                <Text style={styles.emptySubtitle}>
+                  {t('treeScreen.empty.subtitle')}
+                </Text>
+                <TouchableOpacity style={styles.emptyButton} onPress={handleAddPerson}>
+                  <Ionicons name="add" size={24} color="#0A1628" />
+                  <Text style={styles.emptyButtonText}>{t('treeScreen.empty.addFirst')}</Text>
+                </TouchableOpacity>
+                
+                <View style={styles.emptyImportContainer}>
+                  <Text style={styles.emptyImportText}>{t('treeScreen.empty.orImport', { defaultValue: 'ou importez depuis Excel' })}</Text>
+                  <ExcelImport 
+                    variant="button"
+                    previewToken={isPreviewMode ? previewToken : null}
+                    onImportSuccess={handleExcelImported}
+                  />
+                </View>
+              </>
+            )}
           </View>
         ) : (
           <>

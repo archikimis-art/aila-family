@@ -5,7 +5,7 @@ import { Platform } from 'react-native';
 // ============================================================
 // CONFIGURATION API - NE PAS MODIFIER CETTE SECTION
 // ============================================================
-const PRODUCTION_API_URL = 'https://aila-backend-hc1m.onrender.com';
+const PRODUCTION_API_URL = 'https://aila-backend-hc1m-rubg.onrender.com';
 
 // Determine API URL based on environment
 const getApiUrl = () => {
@@ -35,7 +35,7 @@ const api = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 30000,
+  timeout: 60000,
 });
 
 // Request interceptor for logging
@@ -118,6 +118,7 @@ export const gdprAPI = {
 
 export const exportAPI = {
   downloadJSON: () => api.get('/tree/export/json'),
+  downloadGedcom: () => api.get('/tree/export/gedcom'),
   downloadGEDCOM: () => api.get('/tree/export/gedcom', { responseType: 'blob' }),
 };
 

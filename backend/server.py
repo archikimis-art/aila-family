@@ -578,12 +578,12 @@ async def create_preview_session():
     session = {
         "token": session_token,
         "created_at": datetime.now(timezone.utc).isoformat(),
-        "expires_at": (datetime.now(timezone.utc) + timedelta(hours=24)).isoformat(),
+        "expires_at": (datetime.now(timezone.utc) + timedelta(days=30)).isoformat(),
         "persons": [],
         "links": []
     }
     await db.preview_sessions.insert_one(session)
-    return {"token": session_token, "expires_in": 86400}
+    return {"token": session_token, "expires_in": 30 * 24 * 3600}
 
 @api_router.post("/preview/demo")
 async def create_demo_session():
@@ -592,12 +592,12 @@ async def create_demo_session():
     
     # Generic demo family - NOT real user data
     demo_persons = [
-        {"id": str(uuid.uuid4()), "session_token": session_token, "first_name": "Jean", "last_name": "DUPONT", "gender": "male", "birth_date": "1940-05-15"},
-        {"id": str(uuid.uuid4()), "session_token": session_token, "first_name": "Marie", "last_name": "DUPONT", "gender": "female", "birth_date": "1942-08-22"},
-        {"id": str(uuid.uuid4()), "session_token": session_token, "first_name": "Pierre", "last_name": "DUPONT", "gender": "male", "birth_date": "1965-03-10"},
+        {"id": str(uuid.uuid4()), "session_token": session_token, "first_name": "Jean", "last_name": "MARTIN", "gender": "male", "birth_date": "1940-05-15"},
+        {"id": str(uuid.uuid4()), "session_token": session_token, "first_name": "Marie", "last_name": "MARTIN", "gender": "female", "birth_date": "1942-08-22"},
+        {"id": str(uuid.uuid4()), "session_token": session_token, "first_name": "Pierre", "last_name": "MARTIN", "gender": "male", "birth_date": "1965-03-10"},
         {"id": str(uuid.uuid4()), "session_token": session_token, "first_name": "Sophie", "last_name": "MARTIN", "gender": "female", "birth_date": "1968-11-28"},
-        {"id": str(uuid.uuid4()), "session_token": session_token, "first_name": "Lucas", "last_name": "DUPONT", "gender": "male", "birth_date": "1995-07-04"},
-        {"id": str(uuid.uuid4()), "session_token": session_token, "first_name": "Emma", "last_name": "DUPONT", "gender": "female", "birth_date": "1998-01-19"},
+        {"id": str(uuid.uuid4()), "session_token": session_token, "first_name": "Lucas", "last_name": "MARTIN", "gender": "male", "birth_date": "1995-07-04"},
+        {"id": str(uuid.uuid4()), "session_token": session_token, "first_name": "Emma", "last_name": "MARTIN", "gender": "female", "birth_date": "1998-01-19"},
     ]
     
     # Create family links
@@ -616,7 +616,7 @@ async def create_demo_session():
     session = {
         "token": session_token,
         "created_at": datetime.now(timezone.utc).isoformat(),
-        "expires_at": (datetime.now(timezone.utc) + timedelta(hours=24)).isoformat(),
+        "expires_at": (datetime.now(timezone.utc) + timedelta(days=30)).isoformat(),
     }
     
     try:
@@ -646,7 +646,7 @@ async def create_demo_session():
     return {
         "session_token": session_token,
         "token": session_token,
-        "expires_in": 86400,
+        "expires_in": 30 * 24 * 3600,
         "persons": clean_persons,
         "links": clean_links
     }
@@ -3043,13 +3043,6 @@ async def import_excel_family(
     plan = parse_excel_family(content, existing)
     if not plan["ok"]:
         raise HTTPException(status_code=400, detail=" ".join(plan["errors"]) or "Le fichier n'a pas pu être importé.")
-
-    new_people = [person for person in plan["people"] if not person.get("existing_id")]
-    if session_token and len(existing) + len(new_people) > 10:
-        raise HTTPException(
-            status_code=400,
-            detail="Le mode aperçu est limité à 10 membres. Créez un compte pour importer toute la famille.",
-        )
 
     try:
         result = await _store_excel_import(plan, owner_id, session_token)

@@ -3,6 +3,8 @@ import { View, Text, StyleSheet, Platform, TouchableOpacity } from 'react-native
 import { useRouter, usePathname } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAds } from '@/context/AdsContext';
+import { useAuth } from '@/context/AuthContext';
+import { usePreview } from '@/context/PreviewContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 // Google AdSense Publisher ID (Web)
@@ -177,6 +179,8 @@ const webStyles: { [key: string]: React.CSSProperties } = {
 
 export default function AdBanner({ style }: AdBannerProps) {
   const { showAds, isPremium, bannerId } = useAds();
+  const { user } = useAuth();
+  const { isPreviewMode } = usePreview();
   const router = useRouter();
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
@@ -205,6 +209,10 @@ export default function AdBanner({ style }: AdBannerProps) {
     if (isContentPage) {
       return <WebAdBanner onRemoveAds={handleRemoveAds} />;
     }
+    // Pas de bandeau sur l'arbre tant que la personne n'a pas de compte
+    if (isPreviewMode || !user) {
+      return null;
+    }
     // Sinon placeholder uniquement (pas d'annonce Google sur arbre / membres / profil / chat)
     return (
       <div style={webStyles.container}>
@@ -220,6 +228,11 @@ export default function AdBanner({ style }: AdBannerProps) {
         </button>
       </div>
     );
+  }
+
+  // Mobile : pas de bandeau avant un compte, ni dans la démo
+  if (isPreviewMode || !user) {
+    return null;
   }
 
   // Mobile : bandeau (placeholder ; bannerId disponible pour futur composant AdMob)

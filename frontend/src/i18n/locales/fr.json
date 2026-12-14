@@ -339,9 +339,10 @@
     },
     "gdpr": {
       "title": "Protection des données (RGPD)",
-      "description": "Conformément au RGPD, vous pouvez accéder, exporter ou supprimer vos données à tout moment.",
+      "description": "Téléchargez une copie gratuite de votre arbre (JSON ou GEDCOM) à tout moment. Vous pouvez aussi supprimer vos données.",
       "viewData": "Voir mes données",
       "downloadJSON": "Télécharger l'arbre (JSON)",
+      "exportGedcom": "Télécharger une copie (GEDCOM)",
       "printPDF": "Imprimer / Exporter PDF",
       "exportExcel": "Exporter Excel / CSV",
       "importGedcom": "Importer un fichier GEDCOM",
