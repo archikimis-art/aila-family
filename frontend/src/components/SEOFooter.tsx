@@ -70,7 +70,7 @@ export const SEOFooter: React.FC<SEOFooterProps> = ({ currentPage }) => {
       </View>
 
       {/* Copyright */}
-      <Text style={styles.copyright}>© 2025 AILA Famille - L'arbre généalogique qui connecte votre famille</Text>
+      <Text style={styles.copyright}>© 2025 AILA Famille — Version bêta — L'arbre généalogique qui connecte votre famille</Text>
     </View>
   );
 };

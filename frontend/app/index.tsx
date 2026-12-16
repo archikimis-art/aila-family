@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import LanguageSelector from '@/components/LanguageSelector';
 import DailyChallengeBanner from '@/components/DailyChallengeBanner';
 import SocialProofBanner from '@/components/SocialProofBanner';
+import BetaBadge from '@/components/BetaBadge';
 import { captureUTMParams, isFromTikTok } from '@/services/analytics';
 
 // Lazy load the animated background for better LCP
@@ -203,8 +204,12 @@ export default function WelcomeScreen() {
             {/* Header Logo */}
             <View style={styles.logoContainer}>
               <Ionicons name="leaf" size={60} color="#D4AF37" />
-              <Text style={styles.title}>{t('home.title')}</Text>
+              <View style={styles.titleRow}>
+                <Text style={styles.title}>{t('home.title')}</Text>
+                <BetaBadge />
+              </View>
               <Text style={styles.subtitle}>{t('home.subtitle')}</Text>
+              <Text style={styles.betaHint}>{t('common.betaVersion')}</Text>
             </View>
 
           {/* Features - Vrais arguments */}
@@ -469,11 +474,18 @@ const styles = StyleSheet.create({
     marginTop: isLargeScreen ? 6 : height * 0.01,
     marginBottom: isLargeScreen ? 6 : 6,
   },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    marginTop: 6,
+    flexWrap: 'wrap',
+  },
   title: {
     fontSize: isLargeScreen ? 48 : 36,
     fontWeight: '700',
     color: '#FFFFFF',
-    marginTop: 6,
     letterSpacing: 2,
   },
   subtitle: {
@@ -483,6 +495,14 @@ const styles = StyleSheet.create({
     marginTop: 4,
     textAlign: 'center',
     paddingHorizontal: 20,
+  },
+  betaHint: {
+    fontSize: isLargeScreen ? 12 : 11,
+    fontWeight: '500',
+    color: 'rgba(212, 175, 55, 0.85)',
+    marginTop: 6,
+    textAlign: 'center',
+    letterSpacing: 0.3,
   },
   sloganContainer: {
     alignItems: 'center',

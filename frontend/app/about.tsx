@@ -12,6 +12,7 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import AdBanner from '@/components/AdBanner';
+import BetaBadge from '@/components/BetaBadge';
 
 export default function AboutScreen() {
   const router = useRouter();
@@ -31,7 +32,10 @@ export default function AboutScreen() {
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
         {/* Logo Section */}
         <View style={styles.logoSection}>
-          <Text style={styles.appName}>AÏLA</Text>
+          <View style={styles.appNameRow}>
+            <Text style={styles.appName}>AÏLA</Text>
+            <BetaBadge />
+          </View>
           <Text style={styles.tagline}>{t('about.tagline')}</Text>
         </View>
 
@@ -166,11 +170,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 30,
   },
+  appNameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    marginBottom: 8,
+    flexWrap: 'wrap',
+  },
   appName: {
     fontSize: 48,
     fontWeight: 'bold',
     color: '#D4AF37',
-    marginBottom: 8,
   },
   tagline: {
     fontSize: 16,

@@ -16,7 +16,9 @@
     "search": "Pesquisar",
     "seeAll": "Ver tudo",
     "language": "Idioma",
-    "information": "Informação"
+    "information": "Informação",
+    "beta": "Beta",
+    "betaVersion": "Versão 2.0.0 beta"
   },
   "navigation": {
     "tree": "Árvore",
@@ -658,7 +660,7 @@
     "title": "Sobre o AÏLA",
     "tagline": "Sua árvore genealógica inteligente",
     "backHome": "Voltar para a página inicial",
-    "version": "Versão 1.0.0",
+    "version": "Versão 2.0.0 beta",
     "copyright": "© 2024 AÏLA. Todos os direitos reservados.",
     "mission": {
       "title": "Nossa Missão",
