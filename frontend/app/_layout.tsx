@@ -46,33 +46,33 @@ const initSEO = () => {
 
     const homeSeo: Record<string, { title: string; description: string; locale: string }> = {
       fr: {
-        title: 'AILA Famille - Arbre Généalogique Gratuit en Ligne | AÏLA Family App',
-        description: 'AILA Famille : créez votre arbre généalogique gratuitement. AÏLA est l\'application famille pour visualiser et partager votre histoire familiale. Rejoignez la communauté AILA !',
+        title: 'AILA Famille - Arbre Généalogique Gratuit en Ligne | AÏLA Family App (version bêta)',
+        description: 'AILA Famille (version bêta) : créez votre arbre généalogique gratuitement. AÏLA est l\'application famille pour visualiser et partager votre histoire familiale. Rejoignez la communauté AILA !',
         locale: 'fr_FR',
       },
       en: {
-        title: 'Free Family Tree App | AÏLA — Create and Share Your Tree',
-        description: 'Create a private family tree and share it with your relatives. Free to start, with a demo and no account. Each person sees AÏLA in their own language.',
+        title: 'Free Family Tree App | AÏLA — Create and Share Your Tree (beta)',
+        description: 'AÏLA (beta version): create a private family tree and share it with your relatives. Free to start, with a demo and no account. Each person sees AÏLA in their own language.',
         locale: 'en_US',
       },
       es: {
-        title: 'Árbol genealógico gratis | AÏLA — Crea y comparte el de tu familia',
-        description: 'Crea el árbol privado de tu familia y compártelo. Empieza gratis, con una demo y sin cuenta. Cada persona ve AÏLA en su idioma.',
+        title: 'Árbol genealógico gratis | AÏLA — Crea y comparte el de tu familia (beta)',
+        description: 'AÏLA (versión beta): crea el árbol privado de tu familia y compártelo. Empieza gratis, con una demo y sin cuenta. Cada persona ve AÏLA en su idioma.',
         locale: 'es_ES',
       },
       pt: {
-        title: 'Árvore genealógica grátis | AÏLA — Crie e compartilhe a da sua família',
-        description: 'Crie a árvore privada da sua família e compartilhe. Comece grátis, com uma demonstração e sem conta. Cada pessoa vê o AÏLA no próprio idioma.',
+        title: 'Árvore genealógica grátis | AÏLA — Crie e compartilhe a da sua família (beta)',
+        description: 'AÏLA (versão beta): crie a árvore privada da sua família e compartilhe. Comece grátis, com uma demonstração e sem conta. Cada pessoa vê o AÏLA no próprio idioma.',
         locale: 'pt_BR',
       },
       de: {
-        title: 'Stammbaum kostenlos erstellen | AÏLA — Familienstammbaum teilen',
-        description: 'Erstellen Sie den privaten Stammbaum Ihrer Familie und teilen Sie ihn. Kostenlos starten, mit einer Demo und ohne Konto. Jede Person sieht AÏLA in ihrer Sprache.',
+        title: 'Stammbaum kostenlos erstellen | AÏLA — Familienstammbaum teilen (Beta)',
+        description: 'AÏLA (Beta-Version): Erstellen Sie den privaten Stammbaum Ihrer Familie und teilen Sie ihn. Kostenlos starten, mit einer Demo und ohne Konto. Jede Person sieht AÏLA in ihrer Sprache.',
         locale: 'de_DE',
       },
       it: {
-        title: 'Albero genealogico gratis | AÏLA — Crea e condividi quello di famiglia',
-        description: 'Crea l\'albero privato della tua famiglia e condividilo. Inizia gratis, con una demo e senza account. Ogni persona vede AÏLA nella propria lingua.',
+        title: 'Albero genealogico gratis | AÏLA — Crea e condividi quello di famiglia (beta)',
+        description: 'AÏLA (versione beta): crea l\'albero privato della tua famiglia e condividilo. Inizia gratis, con una demo e senza account. Ogni persona vede AÏLA nella propria lingua.',
         locale: 'it_IT',
       },
     };
@@ -82,7 +82,7 @@ const initSEO = () => {
     const activeHome = homeSeo[homeLang];
 
     // Title optimisé - AILA FAMILLE en premier, ou la langue demandée sur l'accueil
-    document.title = pathName === '/' ? activeHome.title : 'AILA Famille - Arbre Généalogique Gratuit | AÏLA Family App';
+    document.title = pathName === '/' ? activeHome.title : 'AILA Famille - Arbre Généalogique Gratuit | AÏLA Family App (version bêta)';
     if (pathName === '/' && homeLang !== 'fr') {
       document.documentElement.lang = homeLang;
     }

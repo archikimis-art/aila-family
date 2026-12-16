@@ -16,7 +16,9 @@
     "search": "Suchen",
     "seeAll": "Alle anzeigen",
     "language": "Sprache",
-    "information": "Information"
+    "information": "Information",
+    "beta": "Beta",
+    "betaVersion": "Version 2.0.0 Beta"
   },
   "navigation": {
     "tree": "Stammbaum",
@@ -658,7 +660,7 @@
     "title": "Über AÏLA",
     "tagline": "Ihr intelligenter Stammbaum",
     "backHome": "Zurück zur Startseite",
-    "version": "Version 1.0.0",
+    "version": "Version 2.0.0 Beta",
     "copyright": "© 2024 AÏLA. Alle Rechte vorbehalten.",
     "mission": {
       "title": "Unsere Mission",

@@ -69,12 +69,16 @@ const Home = () => {
         </div>
 
         {/* Title */}
-        <h1 className="main-title">AÏLA</h1>
+        <div className="title-row">
+          <h1 className="main-title">AÏLA</h1>
+          <span className="beta-badge" aria-label="Version bêta">Bêta</span>
+        </div>
         
         {/* Tagline */}
         <p className="tagline" data-testid="main-tagline">
           L'arbre généalogique qui connecte votre famille
         </p>
+        <p className="beta-hint">Version 2.0.0 bêta</p>
 
         {/* Features */}
         <div className="features">

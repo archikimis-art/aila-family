@@ -17,6 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/context/AuthContext';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import api from '@/services/api';
+import BetaBadge from '@/components/BetaBadge';
 
 const GOOGLE_CLIENT_ID = '548263066328-916g23gmboqvmqtd7fi3ejatoseh4h09.apps.googleusercontent.com';
 
@@ -289,7 +290,10 @@ export default function LoginScreen() {
           {/* Logo and Title */}
           <View style={styles.header}>
             <Text style={styles.logo}>🌳</Text>
-            <Text style={styles.title}>Bienvenue sur AÏLA</Text>
+            <View style={styles.titleRow}>
+              <Text style={styles.title}>Bienvenue sur AÏLA</Text>
+              <BetaBadge compact />
+            </View>
             <Text style={styles.subtitle}>Connectez-vous à votre compte</Text>
           </View>
 
@@ -422,11 +426,18 @@ const styles = StyleSheet.create({
     fontSize: 60,
     marginBottom: 16,
   },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    marginBottom: 8,
+    flexWrap: 'wrap',
+  },
   title: {
     fontSize: 28,
     fontWeight: 'bold',
     color: '#FFFFFF',
-    marginBottom: 8,
   },
   subtitle: {
     fontSize: 16,

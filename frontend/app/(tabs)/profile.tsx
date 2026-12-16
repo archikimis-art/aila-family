@@ -1195,7 +1195,7 @@ export default function ProfileScreen() {
         </TouchableOpacity>
 
         {/* Version */}
-        <Text style={styles.version}>{t('profileScreen.version')} 1.0.0</Text>
+        <Text style={styles.version}>{t('common.betaVersion')}</Text>
       </ScrollView>
       
       {/* Ad Banner */}
