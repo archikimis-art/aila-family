@@ -240,18 +240,8 @@ export default function WelcomeScreen() {
             {/* Header Logo */}
             <View style={styles.logoContainer}>
               <Ionicons name="leaf" size={60} color="#D4AF37" />
-              <View style={styles.titleRow}>
-                <Text style={styles.title}>{t('home.title')}</Text>
-                <View
-                  style={styles.betaBadge}
-                  accessibilityRole="text"
-                  accessibilityLabel={t('home.betaLabel')}
-                >
-                  <Text style={styles.betaBadgeText}>{t('home.beta')}</Text>
-                </View>
-              </View>
+              <Text style={styles.title}>{t('home.title')}</Text>
               <Text style={styles.subtitle}>{t('home.subtitle')}</Text>
-              <Text style={styles.betaHint}>{t('home.betaHint')}</Text>
             </View>
 
           {/* Features - Vrais arguments */}
@@ -407,6 +397,14 @@ export default function WelcomeScreen() {
                 <Text style={styles.legalLink}>{t('footer.admin')}</Text>
               </TouchableOpacity>
             </View>
+
+            <Text
+              style={styles.footerBeta}
+              accessibilityRole="text"
+              accessibilityLabel={t('home.betaLabel')}
+            >
+              {t('home.betaLabel')}
+            </Text>
             
             {/* Spacer for bottom bar + system nav */}
             <View style={[styles.bottomSpacer, { height: 72 + bottomBarPadding }]} />
@@ -527,41 +525,22 @@ const styles = StyleSheet.create({
     marginTop: isLargeScreen ? 6 : height * 0.01,
     marginBottom: isLargeScreen ? 6 : 6,
   },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
-    marginTop: 6,
-  },
   title: {
     fontSize: isLargeScreen ? 48 : 36,
     fontWeight: '700',
     color: '#FFFFFF',
     letterSpacing: 2,
-  },
-  betaBadge: {
-    borderWidth: 1,
-    borderColor: 'rgba(212, 175, 55, 0.7)',
-    backgroundColor: 'rgba(212, 175, 55, 0.12)',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 4,
-    marginTop: isLargeScreen ? 8 : 4,
-  },
-  betaBadgeText: {
-    color: '#D4AF37',
-    fontSize: isLargeScreen ? 12 : 11,
-    fontWeight: '700',
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
-  },
-  betaHint: {
-    color: '#8FA3B8',
-    fontSize: isLargeScreen ? 12 : 11,
     marginTop: 6,
+  },
+  footerBeta: {
+    color: '#D4AF37',
+    fontSize: 12,
+    fontWeight: '600',
+    letterSpacing: 0.8,
     textAlign: 'center',
-    paddingHorizontal: 24,
+    marginTop: 14,
+    marginBottom: 4,
+    textTransform: 'uppercase',
   },
   subtitle: {
     fontSize: isLargeScreen ? 14 : 12,
