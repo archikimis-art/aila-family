@@ -2279,9 +2279,14 @@ export default function TreeScreen() {
             <View style={[styles.headerTitleContainer, windowWidth < 480 && styles.headerTitleContainerNarrow]}>
               {!(Platform.OS === 'web' && isPreviewMode) && (
                 <>
-                  <Text style={[styles.headerTitle, windowWidth < 480 && styles.headerTitleNarrow]} numberOfLines={1} ellipsizeMode="tail">
-                    {sharedTreeOwner ? t('header.treeOf', { name: sharedTreeOwner.name }) : (isPreviewMode ? t('header.previewMode') : t('header.myTree'))}
-                  </Text>
+                  <View style={styles.headerTitleRow}>
+                    <Text style={[styles.headerTitle, windowWidth < 480 && styles.headerTitleNarrow]} numberOfLines={1} ellipsizeMode="tail">
+                      {sharedTreeOwner ? t('header.treeOf', { name: sharedTreeOwner.name }) : (isPreviewMode ? t('header.previewMode') : t('header.myTree'))}
+                    </Text>
+                    <View style={styles.headerBetaBadge}>
+                      <Text style={styles.headerBetaBadgeText}>{t('home.beta')}</Text>
+                    </View>
+                  </View>
                   {user && !isPreviewMode && !sharedTreeOwner && (
                     <Text style={styles.headerAccount} numberOfLines={1} ellipsizeMode="tail">
                       {user.first_name} {user.last_name} • {user.email}
@@ -3099,6 +3104,28 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: '700',
     color: '#FFFFFF',
+    flexShrink: 1,
+  },
+  headerTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    maxWidth: '100%',
+  },
+  headerBetaBadge: {
+    borderWidth: 1,
+    borderColor: 'rgba(212, 175, 55, 0.65)',
+    backgroundColor: 'rgba(212, 175, 55, 0.12)',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
+  headerBetaBadgeText: {
+    color: '#D4AF37',
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
   },
   headerTitleNarrow: {
     fontSize: 17,

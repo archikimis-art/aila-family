@@ -416,7 +416,10 @@
     "linkCopied": "Link copied! Share it with your family 🌳",
     "pwaInstall": {
       "instructions": "📲 To install AÏLA:\n\n• On Chrome/Edge: Click ⋮ then \"Install app\"\n• On Safari (iPhone): Click ⬆️ then \"Add to Home Screen\"\n• On Android: Click ⋮ then \"Add to Home Screen\""
-    }
+    },
+    "beta": "Beta",
+    "betaLabel": "Beta version",
+    "betaHint": "Beta version — your feedback helps improve AÏLA"
   },
   "footer": {
     "blog": "Blog",
@@ -633,37 +636,61 @@
         "title": "Simple & Intuitive",
         "subtitle": "Create your tree in 5 minutes",
         "description": "AÏLA was designed to be used by everyone, even without technical skills. The intuitive interface guides you step by step in creating your family tree. Add members, create family links, and visualize your family history in just a few clicks.",
-        "benefits": ["Clean and modern interface", "Built-in tutorials", "No training required"]
+        "benefits": [
+          "Clean and modern interface",
+          "Built-in tutorials",
+          "No training required"
+        ]
       },
       "collaborative": {
         "title": "Collaborative",
         "subtitle": "Invite your family",
         "description": "Genealogy is a family adventure! With AÏLA, invite your loved ones to contribute to the tree. Everyone can add information, photos and anecdotes. Together, you build your family's memory.",
-        "benefits": ["Email invitations", "Real-time contributions", "Change history"]
+        "benefits": [
+          "Email invitations",
+          "Real-time contributions",
+          "Change history"
+        ]
       },
       "chat": {
         "title": "Secure Family Chat",
         "subtitle": "Chat privately",
         "description": "Stay connected with your family through the built-in chat. Share memories, ask questions about your ancestors, or organize family reunions. All your conversations are private and secure.",
-        "benefits": ["Instant messaging", "Photo sharing", "Push notifications"]
+        "benefits": [
+          "Instant messaging",
+          "Photo sharing",
+          "Push notifications"
+        ]
       },
       "import": {
         "title": "Import & Export",
         "subtitle": "Excel & PDF included",
         "description": "Easily import your data from an Excel file or export your tree as a high-quality PDF to print and frame. AÏLA adapts to your needs and allows you to save your work in different formats.",
-        "benefits": ["Automatic Excel import", "Professional PDF export", "GEDCOM backup"]
+        "benefits": [
+          "Automatic Excel import",
+          "Professional PDF export",
+          "GEDCOM backup"
+        ]
       },
       "security": {
         "title": "GDPR & Security",
         "subtitle": "Your data protected",
         "description": "Your family data is precious. AÏLA strictly complies with GDPR and uses bank-level encryption. You keep full control: export or delete your data at any time.",
-        "benefits": ["GDPR compliant", "SSL encryption", "Right to be forgotten guaranteed"]
+        "benefits": [
+          "GDPR compliant",
+          "SSL encryption",
+          "Right to be forgotten guaranteed"
+        ]
       },
       "free": {
         "title": "100% Free",
         "subtitle": "No commitment",
         "description": "AÏLA is completely free for essential features. No hidden subscription, no time limit. Create your tree, invite your family, and enjoy all the basic features without spending a dime.",
-        "benefits": ["Unlimited tree", "No intrusive ads", "Optional premium features"]
+        "benefits": [
+          "Unlimited tree",
+          "No intrusive ads",
+          "Optional premium features"
+        ]
       }
     }
   },
@@ -898,29 +925,6 @@
   "blog": {
     "title": "AÏLA Blog",
     "article": "Article",
-    "articles": "Articles",
-    "reading": "min read",
-    "readMore": "Read more",
-    "backToList": "Back to articles",
-    "readTime": "min read",
-    "introTitle": "Genealogy Tips & Tricks",
-    "introText": "Discover our articles to create and enrich your family tree.",
-    "joinCommunity": "Join the community",
-    "guides": "📚 Practical guides",
-    "guideAncestors": "How to find your ancestors for free",
-    "guideBeginner": "Beginner's guide: first steps",
-    "guideRegion": "🆕 Research by region and country",
-    "articlesSection": "📖 All our articles",
-    "takeAction": "Take action!",
-    "transformReading": "Transform your reading into family action",
-    "viewChallenges": "View challenges",
-    "readyToStart": "Ready to start?",
-    "createTreeFree": "Create your family tree for free with AÏLA.",
-    "createMyTree": "Create my tree",
-    "createMyTreeFree": "Create my tree for free",
-    "backHome": "Back to home",
-    "viewAllChallenges": "View all challenges",
-    "copyright": "© 2025 AÏLA - The family tree that connects your family",
     "articles": {
       "region": {
         "title": "Genealogical research by region and country",
@@ -957,7 +961,29 @@
         "readTime": "7",
         "content": "**The basics of kinship**\n\nFamily relationships may seem complex, but they follow a simple logic once understood. Everything starts from a common ancestor.\n\n**Direct relationships**\n\nThe direct line connects people from generation to generation:\n• Parents → Children\n• Grandparents → Grandchildren\n• Great-grandparents → Great-grandchildren\n\n**Collateral relationships**\n\nThese are \"horizontal\" connections:\n• Brothers and sisters: same parents\n• Uncles and aunts: siblings of your parents\n• First cousins: children of your uncles/aunts\n\n**Degrees of cousinship**\n\n• First cousins: common ancestor = grandparents (2nd degree)\n• First cousins once removed: common ancestor = great-grandparents (3rd degree)\n• Second cousins: common ancestor = great-great-grandparents (4th degree)\n\n**The calculation rule**\n\nTo find the degree of cousinship, count the number of generations separating you from the common ancestor. If it's different for each person, we speak of \"removed\" cousins.\n\n**Practical example**\n\nYour grandfather and Marie's grandfather are brothers:\n→ You and Marie are first cousins (common ancestor: great-grandparents)\n\nMarie's son and you:\n→ You are Marie's first cousin, so \"first cousin once removed\" to her son\n\n**The AÏLA tip**\n\nOur app automatically calculates family relationships! Simply add people and their relationships, and AÏLA will tell you how you're connected."
       }
-    }
+    },
+    "reading": "min read",
+    "readMore": "Read more",
+    "backToList": "Back to articles",
+    "readTime": "min read",
+    "introTitle": "Genealogy Tips & Tricks",
+    "introText": "Discover our articles to create and enrich your family tree.",
+    "joinCommunity": "Join the community",
+    "guides": "📚 Practical guides",
+    "guideAncestors": "How to find your ancestors for free",
+    "guideBeginner": "Beginner's guide: first steps",
+    "guideRegion": "🆕 Research by region and country",
+    "articlesSection": "📖 All our articles",
+    "takeAction": "Take action!",
+    "transformReading": "Transform your reading into family action",
+    "viewChallenges": "View challenges",
+    "readyToStart": "Ready to start?",
+    "createTreeFree": "Create your family tree for free with AÏLA.",
+    "createMyTree": "Create my tree",
+    "createMyTreeFree": "Create my tree for free",
+    "backHome": "Back to home",
+    "viewAllChallenges": "View all challenges",
+    "copyright": "© 2025 AÏLA - The family tree that connects your family"
   },
   "pricing": {
     "title": "Offers & Services",
@@ -1121,11 +1147,26 @@
       },
       "errors": {
         "title": "5 Beginner Mistakes",
-        "error1": { "title": "❌ 1. Going too fast", "desc": "Take time to verify each piece of information." },
-        "error2": { "title": "❌ 2. Not noting sources", "desc": "Where does this info come from? Note it systematically." },
-        "error3": { "title": "❌ 3. Confusing namesakes", "desc": "John Smith, there are thousands! Verify." },
-        "error4": { "title": "❌ 4. Copying online trees", "desc": "They often contain errors. Verify with sources." },
-        "error5": { "title": "❌ 5. Neglecting collaterals", "desc": "Siblings can reveal information about your ancestors." }
+        "error1": {
+          "title": "❌ 1. Going too fast",
+          "desc": "Take time to verify each piece of information."
+        },
+        "error2": {
+          "title": "❌ 2. Not noting sources",
+          "desc": "Where does this info come from? Note it systematically."
+        },
+        "error3": {
+          "title": "❌ 3. Confusing namesakes",
+          "desc": "John Smith, there are thousands! Verify."
+        },
+        "error4": {
+          "title": "❌ 4. Copying online trees",
+          "desc": "They often contain errors. Verify with sources."
+        },
+        "error5": {
+          "title": "❌ 5. Neglecting collaterals",
+          "desc": "Siblings can reveal information about your ancestors."
+        }
       },
       "cta": {
         "title": "🌳 Ready to Start?",
@@ -1243,13 +1284,34 @@
       },
       "section6": {
         "title": "6. The 7 Mistakes to Avoid in Genealogy",
-        "error1": { "title": "Not citing sources", "desc": "ALWAYS note where each piece of information comes from. In 6 months, you won't remember." },
-        "error2": { "title": "Confusing namesakes", "desc": "John Smith born in 1850, there are dozens! Always cross-reference multiple sources." },
-        "error3": { "title": "Trusting online trees", "desc": "Shared trees often contain copied errors. Verify with original sources." },
-        "error4": { "title": "Ignoring collaterals", "desc": "Brothers, sisters, uncles... Their records may contain info about your ancestors." },
-        "error5": { "title": "Forgetting name variations", "desc": "Smith, Smyth, Smithe... Spelling varied greatly. Think phonetically!" },
-        "error6": { "title": "Neglecting historical context", "desc": "Wars, epidemics, migrations... Understanding context helps explain gaps." },
-        "error7": { "title": "Wanting to go too fast", "desc": "Genealogy is a marathon, not a sprint. Take time to document properly." }
+        "error1": {
+          "title": "Not citing sources",
+          "desc": "ALWAYS note where each piece of information comes from. In 6 months, you won't remember."
+        },
+        "error2": {
+          "title": "Confusing namesakes",
+          "desc": "John Smith born in 1850, there are dozens! Always cross-reference multiple sources."
+        },
+        "error3": {
+          "title": "Trusting online trees",
+          "desc": "Shared trees often contain copied errors. Verify with original sources."
+        },
+        "error4": {
+          "title": "Ignoring collaterals",
+          "desc": "Brothers, sisters, uncles... Their records may contain info about your ancestors."
+        },
+        "error5": {
+          "title": "Forgetting name variations",
+          "desc": "Smith, Smyth, Smithe... Spelling varied greatly. Think phonetically!"
+        },
+        "error6": {
+          "title": "Neglecting historical context",
+          "desc": "Wars, epidemics, migrations... Understanding context helps explain gaps."
+        },
+        "error7": {
+          "title": "Wanting to go too fast",
+          "desc": "Genealogy is a marathon, not a sprint. Take time to document properly."
+        }
       },
       "faq": {
         "title": "7. Frequently Asked Questions",
@@ -1285,22 +1347,55 @@
       "checklist": "✓ Set a date 6 months in advance\n✓ Create a list of all members\n✓ Choose a suitable venue\n✓ Send invitations 3 months before\n✓ Organize activities and meals\n✓ Plan photos and souvenirs",
       "step1": {
         "title": "📅 Step 1: Planning (6 months before)",
-        "task1": { "title": "Choose the date", "desc": "Prefer a summer weekend or holiday. Avoid school vacations if you want to maximize participation." },
-        "task2": { "title": "Create the organizing committee", "desc": "Form a team of 3-5 people from different branches. Distribute responsibilities." },
-        "task3": { "title": "List all members", "desc": "Use your AILA family tree to get the complete list. Don't forget anyone!" }
+        "task1": {
+          "title": "Choose the date",
+          "desc": "Prefer a summer weekend or holiday. Avoid school vacations if you want to maximize participation."
+        },
+        "task2": {
+          "title": "Create the organizing committee",
+          "desc": "Form a team of 3-5 people from different branches. Distribute responsibilities."
+        },
+        "task3": {
+          "title": "List all members",
+          "desc": "Use your AILA family tree to get the complete list. Don't forget anyone!"
+        }
       },
       "step2": {
         "title": "📍 Step 2: Choose the Venue",
-        "option1": { "title": "At a member's home", "pros": "✅ Free, intimate, practical", "cons": "❌ Limited capacity" },
-        "option2": { "title": "Cottage or campsite", "pros": "✅ Large capacity, weekend possible", "cons": "❌ Cost, advance booking" },
-        "option3": { "title": "Community hall", "pros": "✅ Equipped, spacious", "cons": "❌ May lack charm" }
+        "option1": {
+          "title": "At a member's home",
+          "pros": "✅ Free, intimate, practical",
+          "cons": "❌ Limited capacity"
+        },
+        "option2": {
+          "title": "Cottage or campsite",
+          "pros": "✅ Large capacity, weekend possible",
+          "cons": "❌ Cost, advance booking"
+        },
+        "option3": {
+          "title": "Community hall",
+          "pros": "✅ Equipped, spacious",
+          "cons": "❌ May lack charm"
+        }
       },
       "step3": {
         "title": "💰 Step 3: Budget Guide",
-        "budget1": { "label": "Venue rental", "amount": "$0 - $500" },
-        "budget2": { "label": "Meals (per person)", "amount": "$10 - $25" },
-        "budget3": { "label": "Activities", "amount": "$50 - $200" },
-        "budget4": { "label": "Photos/Souvenirs", "amount": "$30 - $100" },
+        "budget1": {
+          "label": "Venue rental",
+          "amount": "$0 - $500"
+        },
+        "budget2": {
+          "label": "Meals (per person)",
+          "amount": "$10 - $25"
+        },
+        "budget3": {
+          "label": "Activities",
+          "amount": "$50 - $200"
+        },
+        "budget4": {
+          "label": "Photos/Souvenirs",
+          "amount": "$30 - $100"
+        },
         "tipTitle": "💡 Budget tip",
         "tipText": "Ask for a contribution per family rather than per person. Potluck format for meals = guaranteed savings!"
       },

@@ -403,7 +403,10 @@
     "linkCopied": "Link kopiert! Teilen Sie ihn mit Ihrer Familie 🌳",
     "pwaInstall": {
       "instructions": "📲 So installieren Sie AÏLA:\n\n• In Chrome/Edge: Klicken Sie auf ⋮ dann \"App installieren\"\n• In Safari (iPhone): Klicken Sie auf ⬆️ dann \"Zum Home-Bildschirm\"\n• Auf Android: Klicken Sie auf ⋮ dann \"Zum Startbildschirm hinzufügen\""
-    }
+    },
+    "beta": "Beta",
+    "betaLabel": "Beta-Version",
+    "betaHint": "Beta-Version — Ihr Feedback hilft uns, AÏLA zu verbessern"
   },
   "footer": {
     "blog": "Blog",
@@ -620,37 +623,61 @@
         "title": "Einfach & Intuitiv",
         "subtitle": "Erstellen Sie Ihren Baum in 5 Minuten",
         "description": "AÏLA wurde für alle entwickelt, auch ohne technische Kenntnisse. Die intuitive Oberfläche führt Sie Schritt für Schritt bei der Erstellung Ihres Stammbaums. Fügen Sie Mitglieder hinzu, erstellen Sie Familienverbindungen und visualisieren Sie Ihre Familiengeschichte mit wenigen Klicks.",
-        "benefits": ["Klare und moderne Oberfläche", "Integrierte Tutorials", "Keine Schulung erforderlich"]
+        "benefits": [
+          "Klare und moderne Oberfläche",
+          "Integrierte Tutorials",
+          "Keine Schulung erforderlich"
+        ]
       },
       "collaborative": {
         "title": "Kollaborativ",
         "subtitle": "Laden Sie Ihre Familie ein",
         "description": "Genealogie ist ein Familienabenteuer! Mit AÏLA laden Sie Ihre Lieben ein, zum Baum beizutragen. Jeder kann Informationen, Fotos und Anekdoten hinzufügen. Gemeinsam bauen Sie das Gedächtnis Ihrer Familie auf.",
-        "benefits": ["E-Mail-Einladungen", "Echtzeit-Beiträge", "Änderungsverlauf"]
+        "benefits": [
+          "E-Mail-Einladungen",
+          "Echtzeit-Beiträge",
+          "Änderungsverlauf"
+        ]
       },
       "chat": {
         "title": "Sicherer Familien-Chat",
         "subtitle": "Privat chatten",
         "description": "Bleiben Sie mit Ihrer Familie über den integrierten Chat verbunden. Teilen Sie Erinnerungen, stellen Sie Fragen über Ihre Vorfahren oder organisieren Sie Familientreffen. Alle Ihre Gespräche sind privat und sicher.",
-        "benefits": ["Sofortnachrichten", "Fotos teilen", "Push-Benachrichtigungen"]
+        "benefits": [
+          "Sofortnachrichten",
+          "Fotos teilen",
+          "Push-Benachrichtigungen"
+        ]
       },
       "import": {
         "title": "Import & Export",
         "subtitle": "Excel & PDF inklusive",
         "description": "Importieren Sie Ihre Daten einfach aus einer Excel-Datei oder exportieren Sie Ihren Baum als hochwertiges PDF zum Drucken und Einrahmen. AÏLA passt sich Ihren Bedürfnissen an und ermöglicht es Ihnen, Ihre Arbeit in verschiedenen Formaten zu speichern.",
-        "benefits": ["Automatischer Excel-Import", "Professioneller PDF-Export", "GEDCOM-Sicherung"]
+        "benefits": [
+          "Automatischer Excel-Import",
+          "Professioneller PDF-Export",
+          "GEDCOM-Sicherung"
+        ]
       },
       "security": {
         "title": "DSGVO & Sicherheit",
         "subtitle": "Ihre Daten geschützt",
         "description": "Ihre Familiendaten sind wertvoll. AÏLA hält sich strikt an die DSGVO und verwendet Verschlüsselung auf Bankniveau. Sie behalten die volle Kontrolle: Exportieren oder löschen Sie Ihre Daten jederzeit.",
-        "benefits": ["DSGVO-konform", "SSL-Verschlüsselung", "Recht auf Vergessenwerden garantiert"]
+        "benefits": [
+          "DSGVO-konform",
+          "SSL-Verschlüsselung",
+          "Recht auf Vergessenwerden garantiert"
+        ]
       },
       "free": {
         "title": "100% Kostenlos",
         "subtitle": "Ohne Verpflichtung",
         "description": "AÏLA ist für die wesentlichen Funktionen völlig kostenlos. Kein verstecktes Abonnement, keine Zeitbegrenzung. Erstellen Sie Ihren Baum, laden Sie Ihre Familie ein und genießen Sie alle Grundfunktionen, ohne einen Cent auszugeben.",
-        "benefits": ["Unbegrenzter Baum", "Keine aufdringliche Werbung", "Optionale Premium-Funktionen"]
+        "benefits": [
+          "Unbegrenzter Baum",
+          "Keine aufdringliche Werbung",
+          "Optionale Premium-Funktionen"
+        ]
       }
     }
   },
@@ -718,24 +745,78 @@
       "button": "Kontaktieren Sie uns"
     },
     "items": {
-      "createTree": { "question": "Wie erstelle ich meinen ersten Stammbaum?", "answer": "Erstellen Sie ein kostenloses Konto und klicken Sie auf 'Person hinzufügen'." },
-      "needAccount": { "question": "Brauche ich ein Konto?", "answer": "Sie können AÏLA im Vorschaumodus testen. Zum Speichern benötigen Sie ein kostenloses Konto." },
-      "isFree": { "question": "Ist AÏLA kostenlos?", "answer": "Ja, AÏLA bietet eine vollständige kostenlose Version. Premium-Funktionen sind verfügbar." },
-      "addPerson": { "question": "Wie füge ich eine Person hinzu?", "answer": "Klicken Sie auf 'Hinzufügen' und füllen Sie die Informationen aus." },
-      "createLink": { "question": "Wie erstelle ich eine Verbindung?", "answer": "Klicken Sie auf 'Verbindung', wählen Sie den Typ und die Personen." },
-      "editPerson": { "question": "Kann ich Informationen bearbeiten?", "answer": "Ja, klicken Sie auf die Personenkarte." },
-      "deletePerson": { "question": "Wie lösche ich eine Person?", "answer": "Gehen Sie zum Profil und klicken Sie auf 'Löschen'." },
-      "mobileNav": { "question": "Wie navigiere ich auf dem Handy?", "answer": "Wischen, Pinch-to-Zoom, Doppeltippen zum Zentrieren." },
-      "cardColors": { "question": "Was bedeuten die Farben?", "answer": "Blau für Männer, Rosa für Frauen, Grau für nicht angegeben." },
-      "shareTree": { "question": "Wie teile ich meinen Baum?", "answer": "Über Ihr Profil mit 'Baum teilen'." },
-      "mergeTree": { "question": "Was ist Baumzusammenführung?", "answer": "Eine Premium-Funktion zum Kombinieren von Stammbäumen." },
-      "familyChat": { "question": "Wie funktioniert der Chat?", "answer": "Familienmitglieder können direkt in der App kommunizieren." },
-      "dataSecure": { "question": "Sind meine Daten sicher?", "answer": "Ja, SSL-Verschlüsselung und DSGVO-konform." },
-      "exportData": { "question": "Wie exportiere ich Daten?", "answer": "Über Ihr Profil in JSON und GEDCOM." },
-      "deleteAccount": { "question": "Kann ich mein Konto löschen?", "answer": "Ja, im Bereich 'Datenschutz' Ihres Profils." },
-      "offline": { "question": "Funktioniert es offline?", "answer": "AÏLA benötigt Internet zur Synchronisierung." },
-      "devices": { "question": "Auf welchen Geräten?", "answer": "Smartphones, Tablets und Computer." },
-      "displayIssue": { "question": "Was bei Anzeigeproblemen?", "answer": "Seite aktualisieren oder Cache leeren." }
+      "createTree": {
+        "question": "Wie erstelle ich meinen ersten Stammbaum?",
+        "answer": "Erstellen Sie ein kostenloses Konto und klicken Sie auf 'Person hinzufügen'."
+      },
+      "needAccount": {
+        "question": "Brauche ich ein Konto?",
+        "answer": "Sie können AÏLA im Vorschaumodus testen. Zum Speichern benötigen Sie ein kostenloses Konto."
+      },
+      "isFree": {
+        "question": "Ist AÏLA kostenlos?",
+        "answer": "Ja, AÏLA bietet eine vollständige kostenlose Version. Premium-Funktionen sind verfügbar."
+      },
+      "addPerson": {
+        "question": "Wie füge ich eine Person hinzu?",
+        "answer": "Klicken Sie auf 'Hinzufügen' und füllen Sie die Informationen aus."
+      },
+      "createLink": {
+        "question": "Wie erstelle ich eine Verbindung?",
+        "answer": "Klicken Sie auf 'Verbindung', wählen Sie den Typ und die Personen."
+      },
+      "editPerson": {
+        "question": "Kann ich Informationen bearbeiten?",
+        "answer": "Ja, klicken Sie auf die Personenkarte."
+      },
+      "deletePerson": {
+        "question": "Wie lösche ich eine Person?",
+        "answer": "Gehen Sie zum Profil und klicken Sie auf 'Löschen'."
+      },
+      "mobileNav": {
+        "question": "Wie navigiere ich auf dem Handy?",
+        "answer": "Wischen, Pinch-to-Zoom, Doppeltippen zum Zentrieren."
+      },
+      "cardColors": {
+        "question": "Was bedeuten die Farben?",
+        "answer": "Blau für Männer, Rosa für Frauen, Grau für nicht angegeben."
+      },
+      "shareTree": {
+        "question": "Wie teile ich meinen Baum?",
+        "answer": "Über Ihr Profil mit 'Baum teilen'."
+      },
+      "mergeTree": {
+        "question": "Was ist Baumzusammenführung?",
+        "answer": "Eine Premium-Funktion zum Kombinieren von Stammbäumen."
+      },
+      "familyChat": {
+        "question": "Wie funktioniert der Chat?",
+        "answer": "Familienmitglieder können direkt in der App kommunizieren."
+      },
+      "dataSecure": {
+        "question": "Sind meine Daten sicher?",
+        "answer": "Ja, SSL-Verschlüsselung und DSGVO-konform."
+      },
+      "exportData": {
+        "question": "Wie exportiere ich Daten?",
+        "answer": "Über Ihr Profil in JSON und GEDCOM."
+      },
+      "deleteAccount": {
+        "question": "Kann ich mein Konto löschen?",
+        "answer": "Ja, im Bereich 'Datenschutz' Ihres Profils."
+      },
+      "offline": {
+        "question": "Funktioniert es offline?",
+        "answer": "AÏLA benötigt Internet zur Synchronisierung."
+      },
+      "devices": {
+        "question": "Auf welchen Geräten?",
+        "answer": "Smartphones, Tablets und Computer."
+      },
+      "displayIssue": {
+        "question": "Was bei Anzeigeproblemen?",
+        "answer": "Seite aktualisieren oder Cache leeren."
+      }
     }
   },
   "privacy": {
@@ -743,15 +824,42 @@
     "lastUpdate": "Letzte Aktualisierung: Dezember 2024",
     "backHome": "Zurück zur Startseite",
     "sections": {
-      "intro": { "title": "Einführung", "content": "Willkommen bei AÏLA. Wir verpflichten uns, Ihre Privatsphäre und persönlichen Daten zu schützen." },
-      "dataCollected": { "title": "Erfasste Daten", "content": "Wir erfassen: Kontodaten, genealogische Daten und Nutzungsdaten." },
-      "dataUse": { "title": "Datennutzung", "content": "Ihre Daten werden verwendet, um Dienste bereitzustellen und zu verbessern." },
-      "dataSecurity": { "title": "Datensicherheit", "content": "Wir verwenden SSL-Verschlüsselung und regelmäßige Backups." },
-      "yourRights": { "title": "Ihre Rechte (DSGVO)", "content": "Sie haben das Recht auf Zugang, Berichtigung und Löschung Ihrer Daten." },
-      "cookies": { "title": "Cookies", "content": "Wir verwenden essentielle und Analyse-Cookies." },
-      "thirdParty": { "title": "Drittanbieter", "content": "Wir nutzen sichere Drittanbieterdienste." },
-      "changes": { "title": "Änderungen", "content": "Wir können diese Richtlinie aktualisieren." },
-      "contact": { "title": "Kontakt", "content": "contact@aila.family" }
+      "intro": {
+        "title": "Einführung",
+        "content": "Willkommen bei AÏLA. Wir verpflichten uns, Ihre Privatsphäre und persönlichen Daten zu schützen."
+      },
+      "dataCollected": {
+        "title": "Erfasste Daten",
+        "content": "Wir erfassen: Kontodaten, genealogische Daten und Nutzungsdaten."
+      },
+      "dataUse": {
+        "title": "Datennutzung",
+        "content": "Ihre Daten werden verwendet, um Dienste bereitzustellen und zu verbessern."
+      },
+      "dataSecurity": {
+        "title": "Datensicherheit",
+        "content": "Wir verwenden SSL-Verschlüsselung und regelmäßige Backups."
+      },
+      "yourRights": {
+        "title": "Ihre Rechte (DSGVO)",
+        "content": "Sie haben das Recht auf Zugang, Berichtigung und Löschung Ihrer Daten."
+      },
+      "cookies": {
+        "title": "Cookies",
+        "content": "Wir verwenden essentielle und Analyse-Cookies."
+      },
+      "thirdParty": {
+        "title": "Drittanbieter",
+        "content": "Wir nutzen sichere Drittanbieterdienste."
+      },
+      "changes": {
+        "title": "Änderungen",
+        "content": "Wir können diese Richtlinie aktualisieren."
+      },
+      "contact": {
+        "title": "Kontakt",
+        "content": "contact@aila.family"
+      }
     }
   },
   "terms": {
@@ -759,44 +867,51 @@
     "lastUpdate": "Letzte Aktualisierung: Dezember 2024",
     "backHome": "Zurück zur Startseite",
     "sections": {
-      "acceptance": { "title": "Annahme der Bedingungen", "content": "Durch die Nutzung von AÏLA stimmen Sie diesen Bedingungen zu." },
-      "service": { "title": "Dienstbeschreibung", "content": "AÏLA ist eine Stammbaum-Anwendung." },
-      "account": { "title": "Benutzerkonto", "content": "Sie sind für Ihre Zugangsdaten verantwortlich." },
-      "conduct": { "title": "Verhaltensregeln", "content": "Sie verpflichten sich zur legalen Nutzung." },
-      "intellectualProperty": { "title": "Geistiges Eigentum", "content": "AÏLA ist urheberrechtlich geschützt." },
-      "liability": { "title": "Haftungsbeschränkung", "content": "AÏLA wird 'wie besehen' bereitgestellt." },
-      "termination": { "title": "Kündigung", "content": "Wir können Konten bei Verstößen sperren." },
-      "modifications": { "title": "Änderungen", "content": "Wir können diese Bedingungen ändern." },
-      "law": { "title": "Anwendbares Recht", "content": "Es gilt französisches Recht." },
-      "contact": { "title": "Kontakt", "content": "contact@aila.family" }
+      "acceptance": {
+        "title": "Annahme der Bedingungen",
+        "content": "Durch die Nutzung von AÏLA stimmen Sie diesen Bedingungen zu."
+      },
+      "service": {
+        "title": "Dienstbeschreibung",
+        "content": "AÏLA ist eine Stammbaum-Anwendung."
+      },
+      "account": {
+        "title": "Benutzerkonto",
+        "content": "Sie sind für Ihre Zugangsdaten verantwortlich."
+      },
+      "conduct": {
+        "title": "Verhaltensregeln",
+        "content": "Sie verpflichten sich zur legalen Nutzung."
+      },
+      "intellectualProperty": {
+        "title": "Geistiges Eigentum",
+        "content": "AÏLA ist urheberrechtlich geschützt."
+      },
+      "liability": {
+        "title": "Haftungsbeschränkung",
+        "content": "AÏLA wird 'wie besehen' bereitgestellt."
+      },
+      "termination": {
+        "title": "Kündigung",
+        "content": "Wir können Konten bei Verstößen sperren."
+      },
+      "modifications": {
+        "title": "Änderungen",
+        "content": "Wir können diese Bedingungen ändern."
+      },
+      "law": {
+        "title": "Anwendbares Recht",
+        "content": "Es gilt französisches Recht."
+      },
+      "contact": {
+        "title": "Kontakt",
+        "content": "contact@aila.family"
+      }
     }
   },
   "blog": {
     "title": "AÏLA-Blog",
     "article": "Artikel",
-    "articles": "Artikel",
-    "reading": "Min. Lesezeit",
-    "readMore": "Weiterlesen",
-    "backToList": "Zurück zu den Artikeln",
-    "readTime": "Min. Lesezeit",
-    "introTitle": "Tipps & Tricks zur Genealogie",
-    "introText": "Entdecken Sie unsere Artikel, um Ihren Stammbaum zu erstellen und zu bereichern.",
-    "joinCommunity": "Der Community beitreten",
-    "guides": "📚 Praktische Leitfäden",
-    "guideAncestors": "Wie Sie Ihre Vorfahren kostenlos finden",
-    "guideBeginner": "Anfänger-Leitfaden: Erste Schritte",
-    "guideRegion": "🆕 Recherche nach Region und Land",
-    "articlesSection": "📖 Alle unsere Artikel",
-    "takeAction": "Werden Sie aktiv!",
-    "transformReading": "Verwandeln Sie Ihr Lesen in Familienaktionen",
-    "viewChallenges": "Herausforderungen ansehen",
-    "readyToStart": "Bereit anzufangen?",
-    "createTreeFree": "Erstellen Sie Ihren Stammbaum kostenlos mit AÏLA.",
-    "createMyTree": "Meinen Baum erstellen",
-    "createMyTreeFree": "Meinen Baum kostenlos erstellen",
-    "backHome": "Zurück zur Startseite",
-    "viewAllChallenges": "Alle Herausforderungen ansehen",
-    "copyright": "© 2025 AÏLA - Der Stammbaum, der Ihre Familie verbindet",
     "articles": {
       "region": {
         "title": "Genealogische Forschung nach Region und Land",
@@ -833,7 +948,29 @@
         "readTime": "7",
         "content": "**Grundlagen der Verwandtschaft**\n\nFamilienbeziehungen mögen komplex erscheinen, folgen aber einer einfachen Logik, sobald man sie versteht. Alles beginnt mit einem gemeinsamen Vorfahren.\n\n**Direkte Beziehungen**\n\nDie direkte Linie verbindet Menschen von Generation zu Generation:\n• Eltern → Kinder\n• Großeltern → Enkel\n• Urgroßeltern → Urenkel\n\n**Seitenlinien**\n\nDies sind \"horizontale\" Verbindungen:\n• Brüder und Schwestern: gleiche Eltern\n• Onkel und Tanten: Geschwister Ihrer Eltern\n• Cousins ersten Grades: Kinder Ihrer Onkel/Tanten\n\n**Verwandtschaftsgrade**\n\n• Cousins ersten Grades: gemeinsamer Vorfahre = Großeltern (2. Grad)\n• Cousins zweiten Grades: gemeinsamer Vorfahre = Urgroßeltern (3. Grad)\n• Cousins dritten Grades: gemeinsamer Vorfahre = Ururgroßeltern (4. Grad)\n\n**Die Berechnungsregel**\n\nUm den Verwandtschaftsgrad zu finden, zählen Sie die Generationen, die Sie vom gemeinsamen Vorfahren trennen. Wenn es für jede Person unterschiedlich ist, sprechen wir von \"entfernten\" Cousins.\n\n**Praktisches Beispiel**\n\nIhr Großvater und Maries Großvater sind Brüder:\n→ Sie und Marie sind Cousins ersten Grades (gemeinsamer Vorfahre: Urgroßeltern)\n\nMaries Sohn und Sie:\n→ Sie sind Maries Cousin ersten Grades, also \"Cousin ersten Grades einmal entfernt\" zu ihrem Sohn\n\n**Der AÏLA-Tipp**\n\nUnsere App berechnet automatisch Familienbeziehungen! Fügen Sie einfach Personen und ihre Beziehungen hinzu, und AÏLA sagt Ihnen, wie Sie verbunden sind."
       }
-    }
+    },
+    "reading": "Min. Lesezeit",
+    "readMore": "Weiterlesen",
+    "backToList": "Zurück zu den Artikeln",
+    "readTime": "Min. Lesezeit",
+    "introTitle": "Tipps & Tricks zur Genealogie",
+    "introText": "Entdecken Sie unsere Artikel, um Ihren Stammbaum zu erstellen und zu bereichern.",
+    "joinCommunity": "Der Community beitreten",
+    "guides": "📚 Praktische Leitfäden",
+    "guideAncestors": "Wie Sie Ihre Vorfahren kostenlos finden",
+    "guideBeginner": "Anfänger-Leitfaden: Erste Schritte",
+    "guideRegion": "🆕 Recherche nach Region und Land",
+    "articlesSection": "📖 Alle unsere Artikel",
+    "takeAction": "Werden Sie aktiv!",
+    "transformReading": "Verwandeln Sie Ihr Lesen in Familienaktionen",
+    "viewChallenges": "Herausforderungen ansehen",
+    "readyToStart": "Bereit anzufangen?",
+    "createTreeFree": "Erstellen Sie Ihren Stammbaum kostenlos mit AÏLA.",
+    "createMyTree": "Meinen Baum erstellen",
+    "createMyTreeFree": "Meinen Baum kostenlos erstellen",
+    "backHome": "Zurück zur Startseite",
+    "viewAllChallenges": "Alle Herausforderungen ansehen",
+    "copyright": "© 2025 AÏLA - Der Stammbaum, der Ihre Familie verbindet"
   },
   "pricing": {
     "title": "Angebote & Dienste",
@@ -991,11 +1128,26 @@
       },
       "errors": {
         "title": "Die 5 Anfängerfehler",
-        "error1": { "title": "❌ 1. Zu schnell vorgehen", "desc": "Nehmen Sie sich Zeit, jede Information zu überprüfen." },
-        "error2": { "title": "❌ 2. Quellen nicht notieren", "desc": "Woher kommt diese Info? Notieren Sie es systematisch." },
-        "error3": { "title": "❌ 3. Namensvettern verwechseln", "desc": "Hans Müller, davon gibt es Tausende! Überprüfen Sie." },
-        "error4": { "title": "❌ 4. Online-Bäume kopieren", "desc": "Sie enthalten oft Fehler. Überprüfen Sie die Quellen." },
-        "error5": { "title": "❌ 5. Seitenlinien vernachlässigen", "desc": "Geschwister können Informationen über Ihre Vorfahren enthüllen." }
+        "error1": {
+          "title": "❌ 1. Zu schnell vorgehen",
+          "desc": "Nehmen Sie sich Zeit, jede Information zu überprüfen."
+        },
+        "error2": {
+          "title": "❌ 2. Quellen nicht notieren",
+          "desc": "Woher kommt diese Info? Notieren Sie es systematisch."
+        },
+        "error3": {
+          "title": "❌ 3. Namensvettern verwechseln",
+          "desc": "Hans Müller, davon gibt es Tausende! Überprüfen Sie."
+        },
+        "error4": {
+          "title": "❌ 4. Online-Bäume kopieren",
+          "desc": "Sie enthalten oft Fehler. Überprüfen Sie die Quellen."
+        },
+        "error5": {
+          "title": "❌ 5. Seitenlinien vernachlässigen",
+          "desc": "Geschwister können Informationen über Ihre Vorfahren enthüllen."
+        }
       },
       "cta": {
         "title": "🌳 Bereit anzufangen?",
@@ -1067,27 +1219,80 @@
       "section4": {
         "title": "4. Kostenlose Genealogische Datenbanken",
         "intro": "Neben offiziellen Archiven bieten mehrere Community-Seiten wertvolle Ressourcen kostenlos an.",
-        "resource1": { "name": "🌍 FamilySearch.org", "desc": "Die größte kostenlose Datenbank der Welt. Milliarden von Dokumenten.", "pros": "✅ Kostenlos • Riesige Datenbank • International" },
-        "resource2": { "name": "🇫🇷 Geneanet.org", "desc": "Der französische Marktführer. Großzügige kostenlose Version.", "pros": "✅ Auf Französisch • Aktive Community" },
-        "resource3": { "name": "📋 Filae.com", "desc": "Begrenzter kostenloser Zugang aber nützlich für Standesamtseinträge.", "pros": "✅ Indexierte Einträge • Einfache Suche" },
-        "resource4": { "name": "⚔️ Mémoire des Hommes", "desc": "Offizielle Seite des Verteidigungsministeriums.", "pros": "✅ 100% kostenlos • Offiziell" }
+        "resource1": {
+          "name": "🌍 FamilySearch.org",
+          "desc": "Die größte kostenlose Datenbank der Welt. Milliarden von Dokumenten.",
+          "pros": "✅ Kostenlos • Riesige Datenbank • International"
+        },
+        "resource2": {
+          "name": "🇫🇷 Geneanet.org",
+          "desc": "Der französische Marktführer. Großzügige kostenlose Version.",
+          "pros": "✅ Auf Französisch • Aktive Community"
+        },
+        "resource3": {
+          "name": "📋 Filae.com",
+          "desc": "Begrenzter kostenloser Zugang aber nützlich für Standesamtseinträge.",
+          "pros": "✅ Indexierte Einträge • Einfache Suche"
+        },
+        "resource4": {
+          "name": "⚔️ Mémoire des Hommes",
+          "desc": "Offizielle Seite des Verteidigungsministeriums.",
+          "pros": "✅ 100% kostenlos • Offiziell"
+        }
       },
       "section5": {
         "title": "5. Schritt für Schritt: Ihr Erster Monat",
-        "week1": { "label": "Woche 1", "title": "Familiensammlung", "desc": "Eltern, Großeltern, Onkel befragen. Alle Dokumente fotografieren." },
-        "week2": { "label": "Woche 2", "title": "Online-Archive", "desc": "Herkunftsgemeinden identifizieren. Auf Departementsarchive zugreifen." },
-        "week3": { "label": "Woche 3", "title": "Generationen zurück", "desc": "Informationen aus Einträgen nutzen, um zurückzugehen." },
-        "week4": { "label": "Woche 4", "title": "Konsolidierung", "desc": "Quellen überprüfen. Stammbaum vervollständigen." }
+        "week1": {
+          "label": "Woche 1",
+          "title": "Familiensammlung",
+          "desc": "Eltern, Großeltern, Onkel befragen. Alle Dokumente fotografieren."
+        },
+        "week2": {
+          "label": "Woche 2",
+          "title": "Online-Archive",
+          "desc": "Herkunftsgemeinden identifizieren. Auf Departementsarchive zugreifen."
+        },
+        "week3": {
+          "label": "Woche 3",
+          "title": "Generationen zurück",
+          "desc": "Informationen aus Einträgen nutzen, um zurückzugehen."
+        },
+        "week4": {
+          "label": "Woche 4",
+          "title": "Konsolidierung",
+          "desc": "Quellen überprüfen. Stammbaum vervollständigen."
+        }
       },
       "section6": {
         "title": "6. Die 7 Zu Vermeidenden Fehler",
-        "error1": { "title": "Quellen nicht zitieren", "desc": "Notieren Sie IMMER, woher jede Information stammt." },
-        "error2": { "title": "Namensvettern verwechseln", "desc": "Hans Müller geboren 1850, es gibt Dutzende!" },
-        "error3": { "title": "Online-Bäumen vertrauen", "desc": "Sie enthalten oft kopierte Fehler." },
-        "error4": { "title": "Seitenlinien ignorieren", "desc": "Geschwister können Info über Ihre Vorfahren enthüllen." },
-        "error5": { "title": "Namensvariationen vergessen", "desc": "Rechtschreibung variierte stark. Denken Sie phonetisch!" },
-        "error6": { "title": "Historischen Kontext ignorieren", "desc": "Kriege, Epidemien... helfen Lücken zu erklären." },
-        "error7": { "title": "Zu schnell vorgehen wollen", "desc": "Genealogie ist ein Marathon, kein Sprint." }
+        "error1": {
+          "title": "Quellen nicht zitieren",
+          "desc": "Notieren Sie IMMER, woher jede Information stammt."
+        },
+        "error2": {
+          "title": "Namensvettern verwechseln",
+          "desc": "Hans Müller geboren 1850, es gibt Dutzende!"
+        },
+        "error3": {
+          "title": "Online-Bäumen vertrauen",
+          "desc": "Sie enthalten oft kopierte Fehler."
+        },
+        "error4": {
+          "title": "Seitenlinien ignorieren",
+          "desc": "Geschwister können Info über Ihre Vorfahren enthüllen."
+        },
+        "error5": {
+          "title": "Namensvariationen vergessen",
+          "desc": "Rechtschreibung variierte stark. Denken Sie phonetisch!"
+        },
+        "error6": {
+          "title": "Historischen Kontext ignorieren",
+          "desc": "Kriege, Epidemien... helfen Lücken zu erklären."
+        },
+        "error7": {
+          "title": "Zu schnell vorgehen wollen",
+          "desc": "Genealogie ist ein Marathon, kein Sprint."
+        }
       },
       "faq": {
         "title": "7. Häufig Gestellte Fragen",
@@ -1123,22 +1328,55 @@
       "checklist": "✓ Datum 6 Monate im Voraus festlegen\n✓ Liste aller Mitglieder erstellen\n✓ Geeigneten Ort wählen\n✓ Einladungen 3 Monate vorher versenden\n✓ Aktivitäten und Mahlzeiten organisieren\n✓ Fotos und Andenken planen",
       "step1": {
         "title": "📅 Schritt 1: Planung (6 Monate vorher)",
-        "task1": { "title": "Datum wählen", "desc": "Bevorzugen Sie ein Sommerwochenende oder Feiertag. Vermeiden Sie Schulferien für maximale Teilnahme." },
-        "task2": { "title": "Organisationskomitee bilden", "desc": "Bilden Sie ein Team von 3-5 Personen aus verschiedenen Zweigen. Verteilen Sie die Verantwortlichkeiten." },
-        "task3": { "title": "Alle Mitglieder auflisten", "desc": "Nutzen Sie Ihren AILA-Stammbaum für die vollständige Liste. Vergessen Sie niemanden!" }
+        "task1": {
+          "title": "Datum wählen",
+          "desc": "Bevorzugen Sie ein Sommerwochenende oder Feiertag. Vermeiden Sie Schulferien für maximale Teilnahme."
+        },
+        "task2": {
+          "title": "Organisationskomitee bilden",
+          "desc": "Bilden Sie ein Team von 3-5 Personen aus verschiedenen Zweigen. Verteilen Sie die Verantwortlichkeiten."
+        },
+        "task3": {
+          "title": "Alle Mitglieder auflisten",
+          "desc": "Nutzen Sie Ihren AILA-Stammbaum für die vollständige Liste. Vergessen Sie niemanden!"
+        }
       },
       "step2": {
         "title": "📍 Schritt 2: Ort Wählen",
-        "option1": { "title": "Bei einem Mitglied", "pros": "✅ Kostenlos, intim, praktisch", "cons": "❌ Begrenzte Kapazität" },
-        "option2": { "title": "Ferienhaus oder Camping", "pros": "✅ Große Kapazität, Wochenende möglich", "cons": "❌ Kosten, Vorausbuchung" },
-        "option3": { "title": "Gemeindesaal", "pros": "✅ Ausgestattet, geräumig", "cons": "❌ Kann Charme fehlen" }
+        "option1": {
+          "title": "Bei einem Mitglied",
+          "pros": "✅ Kostenlos, intim, praktisch",
+          "cons": "❌ Begrenzte Kapazität"
+        },
+        "option2": {
+          "title": "Ferienhaus oder Camping",
+          "pros": "✅ Große Kapazität, Wochenende möglich",
+          "cons": "❌ Kosten, Vorausbuchung"
+        },
+        "option3": {
+          "title": "Gemeindesaal",
+          "pros": "✅ Ausgestattet, geräumig",
+          "cons": "❌ Kann Charme fehlen"
+        }
       },
       "step3": {
         "title": "💰 Schritt 3: Typisches Budget",
-        "budget1": { "label": "Ortmiete", "amount": "0€ - 500€" },
-        "budget2": { "label": "Mahlzeiten (pro Person)", "amount": "10€ - 25€" },
-        "budget3": { "label": "Aktivitäten", "amount": "50€ - 200€" },
-        "budget4": { "label": "Fotos/Andenken", "amount": "30€ - 100€" },
+        "budget1": {
+          "label": "Ortmiete",
+          "amount": "0€ - 500€"
+        },
+        "budget2": {
+          "label": "Mahlzeiten (pro Person)",
+          "amount": "10€ - 25€"
+        },
+        "budget3": {
+          "label": "Aktivitäten",
+          "amount": "50€ - 200€"
+        },
+        "budget4": {
+          "label": "Fotos/Andenken",
+          "amount": "30€ - 100€"
+        },
         "tipTitle": "💡 Budget-Tipp",
         "tipText": "Bitten Sie um einen Beitrag pro Familie statt pro Person. Potluck-Format = garantierte Einsparungen!"
       },

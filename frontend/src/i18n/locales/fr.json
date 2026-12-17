@@ -519,7 +519,10 @@
     "linkCopied": "Lien copié ! Partagez-le avec votre famille 🌳",
     "pwaInstall": {
       "instructions": "📲 Pour installer AÏLA :\n\n• Sur Chrome/Edge : Cliquez sur ⋮ puis \"Installer l'application\"\n• Sur Safari (iPhone) : Cliquez sur ⬆️ puis \"Sur l'écran d'accueil\"\n• Sur Android : Cliquez sur ⋮ puis \"Ajouter à l'écran d'accueil\""
-    }
+    },
+    "beta": "Bêta",
+    "betaLabel": "Version bêta",
+    "betaHint": "Version bêta — vos retours nous aident à améliorer AÏLA"
   },
   "footer": {
     "blog": "Blog",
@@ -736,37 +739,61 @@
         "title": "Simple & Intuitif",
         "subtitle": "Créez votre arbre en 5 minutes",
         "description": "AÏLA a été conçu pour être utilisé par tous, même sans compétences techniques. L'interface intuitive vous guide pas à pas dans la création de votre arbre généalogique. Ajoutez des membres, créez des liens familiaux, et visualisez votre histoire familiale en quelques clics.",
-        "benefits": ["Interface épurée et moderne", "Tutoriels intégrés", "Pas de formation nécessaire"]
+        "benefits": [
+          "Interface épurée et moderne",
+          "Tutoriels intégrés",
+          "Pas de formation nécessaire"
+        ]
       },
       "collaborative": {
         "title": "Collaboratif",
         "subtitle": "Invitez votre famille",
         "description": "La généalogie est une aventure familiale ! Avec AÏLA, invitez vos proches à contribuer à l'arbre. Chacun peut ajouter des informations, des photos et des anecdotes. Ensemble, vous construisez la mémoire de votre famille.",
-        "benefits": ["Invitations par email", "Contributions en temps réel", "Historique des modifications"]
+        "benefits": [
+          "Invitations par email",
+          "Contributions en temps réel",
+          "Historique des modifications"
+        ]
       },
       "chat": {
         "title": "Chat Familial Sécurisé",
         "subtitle": "Discutez en privé",
         "description": "Restez connecté avec votre famille grâce au chat intégré. Partagez des souvenirs, posez des questions sur vos ancêtres, ou organisez des réunions familiales. Toutes vos conversations sont privées et sécurisées.",
-        "benefits": ["Messagerie instantanée", "Partage de photos", "Notifications push"]
+        "benefits": [
+          "Messagerie instantanée",
+          "Partage de photos",
+          "Notifications push"
+        ]
       },
       "import": {
         "title": "Import & Export",
         "subtitle": "Excel & PDF inclus",
         "description": "Importez facilement vos données depuis un fichier Excel ou exportez votre arbre en PDF haute qualité pour l'imprimer et l'encadrer. AÏLA s'adapte à vos besoins et vous permet de conserver votre travail sous différents formats.",
-        "benefits": ["Import Excel automatique", "Export PDF professionnel", "Sauvegarde GEDCOM"]
+        "benefits": [
+          "Import Excel automatique",
+          "Export PDF professionnel",
+          "Sauvegarde GEDCOM"
+        ]
       },
       "security": {
         "title": "RGPD & Sécurité",
         "subtitle": "Vos données protégées",
         "description": "Vos données familiales sont précieuses. AÏLA respecte scrupuleusement le RGPD et utilise un chiffrement de niveau bancaire. Vous gardez le contrôle total : exportez ou supprimez vos données à tout moment.",
-        "benefits": ["Conforme RGPD", "Chiffrement SSL", "Droit à l'oubli garanti"]
+        "benefits": [
+          "Conforme RGPD",
+          "Chiffrement SSL",
+          "Droit à l'oubli garanti"
+        ]
       },
       "free": {
         "title": "100% Gratuit",
         "subtitle": "Sans engagement",
         "description": "AÏLA est entièrement gratuit pour les fonctionnalités essentielles. Pas d'abonnement caché, pas de limite de temps. Créez votre arbre, invitez votre famille, et profitez de toutes les fonctionnalités de base sans débourser un centime.",
-        "benefits": ["Arbre illimité", "Pas de publicité intrusive", "Fonctions premium optionnelles"]
+        "benefits": [
+          "Arbre illimité",
+          "Pas de publicité intrusive",
+          "Fonctions premium optionnelles"
+        ]
       }
     }
   },
@@ -1001,29 +1028,6 @@
   "blog": {
     "title": "Blog AÏLA",
     "article": "Article",
-    "articles": "Articles",
-    "reading": "min de lecture",
-    "readMore": "Lire la suite",
-    "backToList": "Retour aux articles",
-    "readTime": "min de lecture",
-    "introTitle": "Conseils & Astuces Généalogie",
-    "introText": "Découvrez nos articles pour créer et enrichir votre arbre généalogique familial.",
-    "joinCommunity": "Rejoindre la communauté",
-    "guides": "📚 Guides pratiques",
-    "guideAncestors": "Comment retrouver ses ancêtres gratuitement",
-    "guideBeginner": "Guide généalogie débutant : premiers pas",
-    "guideRegion": "🆕 Recherches par région et pays",
-    "articlesSection": "📖 Tous nos articles",
-    "takeAction": "Passez à l'action !",
-    "transformReading": "Transformez votre lecture en action familiale",
-    "viewChallenges": "Voir les défis",
-    "readyToStart": "Prêt à commencer ?",
-    "createTreeFree": "Créez votre arbre généalogique gratuitement avec AÏLA.",
-    "createMyTree": "Créer mon arbre",
-    "createMyTreeFree": "Créer mon arbre gratuitement",
-    "backHome": "Retour à l'accueil",
-    "viewAllChallenges": "Voir tous les défis",
-    "copyright": "© 2025 AÏLA - L'arbre généalogique qui connecte votre famille",
     "articles": {
       "region": {
         "title": "Recherches généalogiques par région et pays",
@@ -1060,7 +1064,29 @@
         "readTime": "7",
         "content": "**Les bases de la parenté**\n\nLes liens familiaux peuvent sembler complexes, mais ils suivent une logique simple une fois comprise. Tout part d'un ancêtre commun.\n\n**Les liens directs**\n\nLa ligne directe relie les personnes de génération en génération :\n• Parents → Enfants\n• Grands-parents → Petits-enfants\n• Arrière-grands-parents → Arrière-petits-enfants\n\n**Les liens collatéraux**\n\nCe sont les liens \"horizontaux\" :\n• Frères et sœurs : mêmes parents\n• Oncles et tantes : frères/sœurs de vos parents\n• Cousins germains : enfants de vos oncles/tantes\n\n**Les degrés de cousinage**\n\n• Cousins germains : ancêtre commun = grands-parents (2e degré)\n• Cousins issus de germains : ancêtre commun = arrière-grands-parents (3e degré)\n• Petits-cousins : ancêtre commun = arrière-arrière-grands-parents (4e degré)\n\n**La règle de calcul**\n\nPour trouver le degré de cousinage, comptez le nombre de générations qui vous séparent de l'ancêtre commun. Si c'est différent pour chaque personne, on parle de cousins \"décalés\" ou \"à la mode de Bretagne\".\n\n**Exemple pratique**\n\nVotre grand-père et le grand-père de Marie sont frères :\n→ Vous et Marie êtes cousins germains (ancêtre commun : arrière-grands-parents)\n\nLe fils de Marie et vous :\n→ Vous êtes cousin germain de Marie, donc \"oncle/tante à la mode de Bretagne\" de son fils\n\n**L'astuce AÏLA**\n\nNotre application calcule automatiquement les liens de parenté ! Ajoutez simplement les personnes et leurs relations, et AÏLA vous dira comment vous êtes reliés."
       }
-    }
+    },
+    "reading": "min de lecture",
+    "readMore": "Lire la suite",
+    "backToList": "Retour aux articles",
+    "readTime": "min de lecture",
+    "introTitle": "Conseils & Astuces Généalogie",
+    "introText": "Découvrez nos articles pour créer et enrichir votre arbre généalogique familial.",
+    "joinCommunity": "Rejoindre la communauté",
+    "guides": "📚 Guides pratiques",
+    "guideAncestors": "Comment retrouver ses ancêtres gratuitement",
+    "guideBeginner": "Guide généalogie débutant : premiers pas",
+    "guideRegion": "🆕 Recherches par région et pays",
+    "articlesSection": "📖 Tous nos articles",
+    "takeAction": "Passez à l'action !",
+    "transformReading": "Transformez votre lecture en action familiale",
+    "viewChallenges": "Voir les défis",
+    "readyToStart": "Prêt à commencer ?",
+    "createTreeFree": "Créez votre arbre généalogique gratuitement avec AÏLA.",
+    "createMyTree": "Créer mon arbre",
+    "createMyTreeFree": "Créer mon arbre gratuitement",
+    "backHome": "Retour à l'accueil",
+    "viewAllChallenges": "Voir tous les défis",
+    "copyright": "© 2025 AÏLA - L'arbre généalogique qui connecte votre famille"
   },
   "errors": {
     "required": "Ce champ est requis",
@@ -1121,11 +1147,26 @@
       },
       "errors": {
         "title": "Les 5 Erreurs du Débutant",
-        "error1": { "title": "❌ 1. Vouloir aller trop vite", "desc": "Prenez le temps de vérifier chaque information." },
-        "error2": { "title": "❌ 2. Ne pas noter ses sources", "desc": "D'où vient cette info ? Notez-le systématiquement." },
-        "error3": { "title": "❌ 3. Confondre les homonymes", "desc": "Jean Dupont, il y en a des milliers ! Vérifiez." },
-        "error4": { "title": "❌ 4. Copier des arbres en ligne", "desc": "Ils contiennent souvent des erreurs. Vérifiez aux sources." },
-        "error5": { "title": "❌ 5. Négliger les collatéraux", "desc": "Frères et sœurs peuvent révéler des informations sur vos ancêtres." }
+        "error1": {
+          "title": "❌ 1. Vouloir aller trop vite",
+          "desc": "Prenez le temps de vérifier chaque information."
+        },
+        "error2": {
+          "title": "❌ 2. Ne pas noter ses sources",
+          "desc": "D'où vient cette info ? Notez-le systématiquement."
+        },
+        "error3": {
+          "title": "❌ 3. Confondre les homonymes",
+          "desc": "Jean Dupont, il y en a des milliers ! Vérifiez."
+        },
+        "error4": {
+          "title": "❌ 4. Copier des arbres en ligne",
+          "desc": "Ils contiennent souvent des erreurs. Vérifiez aux sources."
+        },
+        "error5": {
+          "title": "❌ 5. Négliger les collatéraux",
+          "desc": "Frères et sœurs peuvent révéler des informations sur vos ancêtres."
+        }
       },
       "cta": {
         "title": "🌳 Prêt à Commencer ?",
@@ -1243,13 +1284,34 @@
       },
       "section6": {
         "title": "6. Les 7 Erreurs à Éviter en Généalogie",
-        "error1": { "title": "Ne pas citer ses sources", "desc": "Notez TOUJOURS d'où vient chaque information. Dans 6 mois, vous ne vous souviendrez plus." },
-        "error2": { "title": "Confondre homonymes", "desc": "Jean Dupont né en 1850, il y en a des dizaines ! Croisez toujours plusieurs sources." },
-        "error3": { "title": "Faire confiance aux arbres en ligne", "desc": "Les arbres partagés contiennent souvent des erreurs recopiées. Vérifiez aux sources." },
-        "error4": { "title": "Ignorer les collatéraux", "desc": "Frères, sœurs, oncles... Leurs actes peuvent contenir des infos sur vos ancêtres." },
-        "error5": { "title": "Oublier les variations de noms", "desc": "Lefevre, Lefebvre, Le Fèvre... L'orthographe variait énormément. Pensez phonétique !" },
-        "error6": { "title": "Négliger le contexte historique", "desc": "Guerres, épidémies, migrations... Comprendre le contexte aide à expliquer les trous." },
-        "error7": { "title": "Vouloir aller trop vite", "desc": "La généalogie est un marathon, pas un sprint. Prenez le temps de bien documenter." }
+        "error1": {
+          "title": "Ne pas citer ses sources",
+          "desc": "Notez TOUJOURS d'où vient chaque information. Dans 6 mois, vous ne vous souviendrez plus."
+        },
+        "error2": {
+          "title": "Confondre homonymes",
+          "desc": "Jean Dupont né en 1850, il y en a des dizaines ! Croisez toujours plusieurs sources."
+        },
+        "error3": {
+          "title": "Faire confiance aux arbres en ligne",
+          "desc": "Les arbres partagés contiennent souvent des erreurs recopiées. Vérifiez aux sources."
+        },
+        "error4": {
+          "title": "Ignorer les collatéraux",
+          "desc": "Frères, sœurs, oncles... Leurs actes peuvent contenir des infos sur vos ancêtres."
+        },
+        "error5": {
+          "title": "Oublier les variations de noms",
+          "desc": "Lefevre, Lefebvre, Le Fèvre... L'orthographe variait énormément. Pensez phonétique !"
+        },
+        "error6": {
+          "title": "Négliger le contexte historique",
+          "desc": "Guerres, épidémies, migrations... Comprendre le contexte aide à expliquer les trous."
+        },
+        "error7": {
+          "title": "Vouloir aller trop vite",
+          "desc": "La généalogie est un marathon, pas un sprint. Prenez le temps de bien documenter."
+        }
       },
       "faq": {
         "title": "7. Questions Fréquentes",
@@ -1285,22 +1347,55 @@
       "checklist": "✓ Définir une date 6 mois à l'avance\n✓ Créer une liste de tous les membres\n✓ Choisir un lieu adapté au nombre\n✓ Envoyer les invitations 3 mois avant\n✓ Organiser activités et repas\n✓ Prévoir photos et souvenirs",
       "step1": {
         "title": "📅 Étape 1 : Planification (6 mois avant)",
-        "task1": { "title": "Choisir la date", "desc": "Préférez un week-end d'été ou un jour férié. Évitez les vacances scolaires si vous voulez maximiser la participation." },
-        "task2": { "title": "Créer le comité d'organisation", "desc": "Formez une équipe de 3-5 personnes de différentes branches. Répartissez les responsabilités." },
-        "task3": { "title": "Lister tous les membres", "desc": "Utilisez votre arbre généalogique AILA pour avoir la liste complète. N'oubliez personne !" }
+        "task1": {
+          "title": "Choisir la date",
+          "desc": "Préférez un week-end d'été ou un jour férié. Évitez les vacances scolaires si vous voulez maximiser la participation."
+        },
+        "task2": {
+          "title": "Créer le comité d'organisation",
+          "desc": "Formez une équipe de 3-5 personnes de différentes branches. Répartissez les responsabilités."
+        },
+        "task3": {
+          "title": "Lister tous les membres",
+          "desc": "Utilisez votre arbre généalogique AILA pour avoir la liste complète. N'oubliez personne !"
+        }
       },
       "step2": {
         "title": "📍 Étape 2 : Choisir le Lieu",
-        "option1": { "title": "Chez un membre", "pros": "✅ Gratuit, intime, pratique", "cons": "❌ Limité en capacité" },
-        "option2": { "title": "Gîte ou camping", "pros": "✅ Grande capacité, week-end possible", "cons": "❌ Coût, réservation anticipée" },
-        "option3": { "title": "Salle des fêtes", "pros": "✅ Équipée, spacieuse", "cons": "❌ Peut manquer de charme" }
+        "option1": {
+          "title": "Chez un membre",
+          "pros": "✅ Gratuit, intime, pratique",
+          "cons": "❌ Limité en capacité"
+        },
+        "option2": {
+          "title": "Gîte ou camping",
+          "pros": "✅ Grande capacité, week-end possible",
+          "cons": "❌ Coût, réservation anticipée"
+        },
+        "option3": {
+          "title": "Salle des fêtes",
+          "pros": "✅ Équipée, spacieuse",
+          "cons": "❌ Peut manquer de charme"
+        }
       },
       "step3": {
         "title": "💰 Étape 3 : Budget Type",
-        "budget1": { "label": "Location lieu", "amount": "0€ - 500€" },
-        "budget2": { "label": "Repas (par personne)", "amount": "10€ - 25€" },
-        "budget3": { "label": "Activités", "amount": "50€ - 200€" },
-        "budget4": { "label": "Photos/Souvenirs", "amount": "30€ - 100€" },
+        "budget1": {
+          "label": "Location lieu",
+          "amount": "0€ - 500€"
+        },
+        "budget2": {
+          "label": "Repas (par personne)",
+          "amount": "10€ - 25€"
+        },
+        "budget3": {
+          "label": "Activités",
+          "amount": "50€ - 200€"
+        },
+        "budget4": {
+          "label": "Photos/Souvenirs",
+          "amount": "30€ - 100€"
+        },
         "tipTitle": "💡 Astuce budget",
         "tipText": "Demandez une participation par famille plutôt que par personne. Format 'auberge espagnole' pour le repas = économies garanties !"
       },

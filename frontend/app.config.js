@@ -13,7 +13,7 @@ module.exports = {
   expo: {
     ...appJson.expo,
     // ASCII-safe display name for Android launcher (accent can break some Gradle paths)
-    name: isMobileNative ? 'AILA Mobile Native' : appJson.expo.name,
+    name: isMobileNative ? 'AILA Beta' : `${appJson.expo.name} Beta`,
     slug: appJson.expo.slug,
     extra: {
       ...(appJson.expo.extra || {}),

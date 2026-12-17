@@ -44,13 +44,13 @@ const initSEO = () => {
     seoMark.content = 'true';
     document.head.appendChild(seoMark);
 
-    // Title optimisé - AILA FAMILLE en premier
-    document.title = 'AILA Famille - Arbre Généalogique Gratuit | AÏLA Family App';
+    // Title optimisé - AILA FAMILLE en premier (+ mention bêta)
+    document.title = 'AILA Famille (Bêta) - Arbre Généalogique Gratuit | AÏLA Family App';
     
     // Meta Description optimisée avec AILA FAMILLE
     const metaDesc = document.createElement('meta');
     metaDesc.name = 'description';
-    metaDesc.content = 'AILA Famille : créez votre arbre généalogique gratuitement. AÏLA est l\'application famille pour visualiser et partager votre histoire familiale. Rejoignez la communauté AILA !';
+    metaDesc.content = 'AILA Famille (version bêta) : créez votre arbre généalogique gratuitement. AÏLA est l\'application famille pour visualiser et partager votre histoire familiale. Rejoignez la communauté AILA !';
     document.head.appendChild(metaDesc);
     
     // Google AdSense Verification
