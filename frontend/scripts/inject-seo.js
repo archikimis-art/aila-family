@@ -90,9 +90,10 @@ const seoMetaTags = `
 }
 </script>
 
-<!-- Google Analytics (deferred) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-C2MS83P8ZW"></script>
-<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-C2MS83P8ZW');</script>
+<!-- Google Analytics loaded deferred at runtime (see app/_layout.tsx) to protect LCP -->
+
+<!-- Mark SEO as injected so runtime skips duplicate work -->
+<meta name="seo-initialized" content="build" />
 
 <!-- PWA -->
 <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />

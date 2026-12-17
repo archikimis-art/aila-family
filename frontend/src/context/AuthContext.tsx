@@ -45,15 +45,20 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const checkAuth = async () => {
     try {
       const token = await AsyncStorage.getItem('auth_token');
-      if (token) {
-        api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-        const response = await api.get('/auth/me');
-        setUser(response.data);
+      if (!token) {
+        setLoading(false);
+        return;
       }
+      // Unblock UI immediately — validate token in the background
+      // (avoids waiting on a cold Render backend before first paint)
+      api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+      setLoading(false);
+      const response = await api.get('/auth/me');
+      setUser(response.data);
     } catch (error) {
       await AsyncStorage.removeItem('auth_token');
       delete api.defaults.headers.common['Authorization'];
-    } finally {
+      setUser(null);
       setLoading(false);
     }
   };

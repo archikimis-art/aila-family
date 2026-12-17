@@ -20,7 +20,7 @@ const isLargeScreen = width > 768;
 
 export default function WelcomeScreen() {
   const { t } = useTranslation();
-  const { loading } = useAuth();
+  useAuth(); // keep provider subscription without blocking first paint on loading
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
@@ -49,12 +49,37 @@ export default function WelcomeScreen() {
     checkSource();
   }, []);
 
-  // Defer animated background loading for better performance
+  // Defer animated background until after first paint / idle (keeps LCP fast)
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setShowBackground(true);
-    }, 100); // Load background after 100ms
-    return () => clearTimeout(timer);
+    if (Platform.OS !== 'web') {
+      const timer = setTimeout(() => setShowBackground(true), 400);
+      return () => clearTimeout(timer);
+    }
+    let cancelled = false;
+    const enable = () => {
+      if (!cancelled) setShowBackground(true);
+    };
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    let idleId: number | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    if (typeof w.requestIdleCallback === 'function') {
+      idleId = w.requestIdleCallback(enable, { timeout: 2500 });
+    } else {
+      timer = setTimeout(enable, 2000);
+    }
+    const onInteract = () => enable();
+    window.addEventListener('pointerdown', onInteract, { once: true, passive: true });
+    window.addEventListener('keydown', onInteract, { once: true });
+    return () => {
+      cancelled = true;
+      if (idleId != null && w.cancelIdleCallback) w.cancelIdleCallback(idleId);
+      if (timer) clearTimeout(timer);
+      window.removeEventListener('pointerdown', onInteract);
+      window.removeEventListener('keydown', onInteract);
+    };
   }, []);
 
   // PWA Install prompt
@@ -122,15 +147,6 @@ export default function WelcomeScreen() {
       }
     }
   }, []);
-
-  if (loading) {
-    return (
-      <View style={styles.loadingContainer}>
-        <Ionicons name="leaf" size={60} color="#D4AF37" />
-        <Text style={styles.loadingText}>{t('common.loading')}</Text>
-      </View>
-    );
-  }
 
   // Simple navigation functions using router
   const goToPreview = () => {

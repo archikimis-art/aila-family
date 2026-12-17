@@ -2,17 +2,12 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// Import des fichiers de traduction
+// Only ship FR + EN in the initial bundle; other locales load on demand
 import fr from './locales/fr.json';
 import en from './locales/en.json';
-import es from './locales/es.json';
-import pt from './locales/pt.json';
-import de from './locales/de.json';
-import it from './locales/it.json';
 
 const LANGUAGE_STORAGE_KEY = 'aila_user_language';
 
-// Configuration des langues disponibles
 export const LANGUAGES = [
   { code: 'fr', name: 'Français', flag: '🇫🇷', nativeName: 'Français' },
   { code: 'en', name: 'English', flag: '🇬🇧', nativeName: 'English' },
@@ -22,33 +17,42 @@ export const LANGUAGES = [
   { code: 'it', name: 'Italiano', flag: '🇮🇹', nativeName: 'Italiano' },
 ];
 
-// Ressources de traduction
 const resources = {
   fr: { translation: fr },
   en: { translation: en },
-  es: { translation: es },
-  pt: { translation: pt },
-  de: { translation: de },
-  it: { translation: it },
 };
 
-// Détection de la langue du navigateur
+const localeLoaders: Record<string, () => Promise<{ default?: object } | object>> = {
+  es: () => import('./locales/es.json'),
+  pt: () => import('./locales/pt.json'),
+  de: () => import('./locales/de.json'),
+  it: () => import('./locales/it.json'),
+};
+
+const ensureLocaleLoaded = async (langCode: string) => {
+  if (i18n.hasResourceBundle(langCode, 'translation')) return;
+  const loader = localeLoaders[langCode];
+  if (!loader) return;
+  const mod = await loader();
+  const data = (mod as { default?: object }).default ?? mod;
+  i18n.addResourceBundle(langCode, 'translation', data, true, true);
+};
+
 const detectBrowserLanguage = (): string => {
   if (typeof navigator !== 'undefined') {
     const browserLang = navigator.language?.split('-')[0];
-    if (browserLang && LANGUAGES.some(l => l.code === browserLang)) {
+    if (browserLang && LANGUAGES.some((l) => l.code === browserLang)) {
       return browserLang;
     }
   }
-  return 'fr'; // Français par défaut
+  return 'fr';
 };
 
-// Charger la langue sauvegardée (uniquement en navigateur, pas pendant l'export statique)
 export const loadSavedLanguage = async (): Promise<string> => {
   if (typeof window === 'undefined') return detectBrowserLanguage();
   try {
     const savedLang = await AsyncStorage.getItem(LANGUAGE_STORAGE_KEY);
-    if (savedLang && LANGUAGES.some(l => l.code === savedLang)) {
+    if (savedLang && LANGUAGES.some((l) => l.code === savedLang)) {
       return savedLang;
     }
   } catch (e) {
@@ -57,7 +61,6 @@ export const loadSavedLanguage = async (): Promise<string> => {
   return detectBrowserLanguage();
 };
 
-// Sauvegarder la langue choisie
 export const saveLanguage = async (langCode: string): Promise<void> => {
   try {
     await AsyncStorage.setItem(LANGUAGE_STORAGE_KEY, langCode);
@@ -66,43 +69,38 @@ export const saveLanguage = async (langCode: string): Promise<void> => {
   }
 };
 
-// Changer la langue
 export const changeLanguage = async (langCode: string): Promise<void> => {
+  await ensureLocaleLoaded(langCode);
   await i18n.changeLanguage(langCode);
   await saveLanguage(langCode);
 };
 
-// Obtenir la langue actuelle
 export const getCurrentLanguage = (): string => {
   return i18n.language || 'fr';
 };
 
-// Obtenir les infos de la langue actuelle
 export const getCurrentLanguageInfo = () => {
   const currentLang = getCurrentLanguage();
-  return LANGUAGES.find(l => l.code === currentLang) || LANGUAGES[0];
+  return LANGUAGES.find((l) => l.code === currentLang) || LANGUAGES[0];
 };
 
-// Initialisation i18n
-i18n
-  .use(initReactI18next)
-  .init({
-    resources,
-    lng: 'fr', // Langue par défaut (sera mise à jour après chargement)
-    fallbackLng: 'fr',
-    interpolation: {
-      escapeValue: false, // React gère déjà l'échappement
-    },
-    react: {
-      useSuspense: false, // Désactivé pour éviter les problèmes avec React Native
-    },
-  });
+i18n.use(initReactI18next).init({
+  resources,
+  lng: 'fr',
+  fallbackLng: 'fr',
+  interpolation: {
+    escapeValue: false,
+  },
+  react: {
+    useSuspense: false,
+  },
+});
 
-// Initialisation asynchrone de la langue (uniquement en navigateur, évite "window is not defined" au build)
 if (typeof window !== 'undefined') {
   (async () => {
     const savedLang = await loadSavedLanguage();
     if (savedLang !== i18n.language) {
+      await ensureLocaleLoaded(savedLang);
       await i18n.changeLanguage(savedLang);
     }
   })();

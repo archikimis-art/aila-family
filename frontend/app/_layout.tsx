@@ -5,10 +5,15 @@ import { AuthProvider } from '@/context/AuthContext';
 import { AdsProvider } from '@/context/AdsContext';
 import { ConversionProvider } from '@/context/ConversionContext';
 import { SoundProvider } from '@/context/SoundContext';
-import PremiumInterstitialTrigger from '@/components/PremiumInterstitialTrigger';
 import { PreviewProvider } from '@/context/PreviewContext';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Platform } from 'react-native';
+
+// Keep AdMob interstitial off the web critical path
+const PremiumInterstitialTrigger =
+  Platform.OS === 'web'
+    ? () => null
+    : require('@/components/PremiumInterstitialTrigger').default;
 
 // Sur web/WebView : forcer les insets à 0 pour supprimer l'écart sous la bande pub (tab bar)
 const WEB_ZERO_INSETS = Platform.OS === 'web' ? {
@@ -362,24 +367,18 @@ const initPWA = () => {
   }
 };
 
-// Performance optimization - Preconnect to external domains
+// Performance: only warm the API host early — ads/GA wait until after LCP
 const initPreconnect = () => {
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
-    const preconnects = [
-      'https://www.googletagmanager.com',
-      'https://www.google-analytics.com',
-      'https://pagead2.googlesyndication.com',
-      'https://aila-backend-hc1m-rubg.onrender.com',
-    ];
-    
-    preconnects.forEach(url => {
+    const preconnects = ['https://aila-backend-hc1m-rubg.onrender.com'];
+
+    preconnects.forEach((url) => {
       const link = document.createElement('link');
       link.rel = 'preconnect';
       link.href = url;
       link.crossOrigin = 'anonymous';
       document.head.appendChild(link);
-      
-      // Also add dns-prefetch as fallback
+
       const dnsPrefetch = document.createElement('link');
       dnsPrefetch.rel = 'dns-prefetch';
       dnsPrefetch.href = url;
@@ -388,84 +387,80 @@ const initPreconnect = () => {
   }
 };
 
-// Google Analytics initialization - DEFERRED for performance
-const initGoogleAnalytics = () => {
-  if (Platform.OS === 'web' && typeof window !== 'undefined') {
-    // Defer GA loading to after page is interactive
-    const loadGA = () => {
-      const script1 = document.createElement('script');
-      script1.async = true;
-      script1.src = 'https://www.googletagmanager.com/gtag/js?id=G-C2MS83P8ZW';
-      document.head.appendChild(script1);
-
-      const script2 = document.createElement('script');
-      script2.innerHTML = `
-        window.dataLayer = window.dataLayer || [];
-        function gtag(){dataLayer.push(arguments);}
-        gtag('js', new Date());
-        gtag('config', 'G-C2MS83P8ZW', { 'send_page_view': true });
-      `;
-      document.head.appendChild(script2);
-      
-      console.log('Google Analytics initialized (deferred)');
-    };
-    
-    // Load after 2 seconds or on user interaction
-    if (document.readyState === 'complete') {
-      setTimeout(loadGA, 2000);
-    } else {
-      window.addEventListener('load', () => setTimeout(loadGA, 2000));
-    }
+const scheduleAfterLcp = (fn: () => void, fallbackMs: number) => {
+  if (typeof window === 'undefined') return;
+  let done = false;
+  const run = () => {
+    if (done) return;
+    done = true;
+    fn();
+  };
+  const onInteract = () => run();
+  window.addEventListener('pointerdown', onInteract, { once: true, passive: true });
+  window.addEventListener('keydown', onInteract, { once: true });
+  const w = window as Window & {
+    requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+  };
+  if (typeof w.requestIdleCallback === 'function') {
+    w.requestIdleCallback(run, { timeout: fallbackMs });
+  } else {
+    window.addEventListener('load', () => setTimeout(run, fallbackMs));
+    if (document.readyState === 'complete') setTimeout(run, fallbackMs);
   }
 };
 
-// Google AdSense initialization - DEFERRED for performance
+// Google Analytics — after LCP / idle / first interaction (single load path)
+const initGoogleAnalytics = () => {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+  scheduleAfterLcp(() => {
+    if (document.querySelector('script[src*="googletagmanager.com/gtag"]')) return;
+    const script1 = document.createElement('script');
+    script1.async = true;
+    script1.src = 'https://www.googletagmanager.com/gtag/js?id=G-C2MS83P8ZW';
+    document.head.appendChild(script1);
+
+    const script2 = document.createElement('script');
+    script2.textContent = `
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-C2MS83P8ZW', { 'send_page_view': true });
+    `;
+    document.head.appendChild(script2);
+  }, 5000);
+};
+
+// Google AdSense — later than GA so content wins the network
 const initGoogleAdSense = () => {
-  if (Platform.OS === 'web' && typeof window !== 'undefined') {
-    const loadAdSense = () => {
-      // Check if script already exists
-      const existingScript = document.querySelector('script[src*="pagead2.googlesyndication.com"]');
-      if (existingScript) return;
-      
-      // Add AdSense script
-      const adsenseScript = document.createElement('script');
-      adsenseScript.async = true;
-      adsenseScript.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8309745338282834';
-      adsenseScript.crossOrigin = 'anonymous';
-      document.head.appendChild(adsenseScript);
-      
-      console.log('Google AdSense initialized (deferred)');
-    };
-    
-    // Load after 4 seconds to prioritize content
-    if (document.readyState === 'complete') {
-      setTimeout(loadAdSense, 4000);
-    } else {
-      window.addEventListener('load', () => setTimeout(loadAdSense, 4000));
-    }
-  }
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+  scheduleAfterLcp(() => {
+    if (document.querySelector('script[src*="pagead2.googlesyndication.com"]')) return;
+    const adsenseScript = document.createElement('script');
+    adsenseScript.async = true;
+    adsenseScript.src =
+      'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8309745338282834';
+    adsenseScript.crossOrigin = 'anonymous';
+    document.head.appendChild(adsenseScript);
+  }, 8000);
 };
 
 export default function RootLayout() {
   const pathname = usePathname();
 
   useEffect(() => {
-    // Performance: Preconnect first (fastest)
+    // API host only — do not compete with main JS for bandwidth
     initPreconnect();
-    
-    // Critical: SEO meta tags
+
+    // SEO is injected at build time; runtime init is a no-op if already marked
     initSEO();
-    
-    // Important: PWA setup
+
+    // PWA / SW already delayed internally
     initPWA();
-    
-    // Deferred: Analytics (2s delay)
+
+    // Monetization & analytics after first paint
     initGoogleAnalytics();
-    
-    // Deferred: AdSense (4s delay)
     initGoogleAdSense();
-    
-    // Initialize AdMob for native apps
+
     if (Platform.OS !== 'web') {
       initializeAds();
     }
