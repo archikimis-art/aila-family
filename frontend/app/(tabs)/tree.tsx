@@ -49,6 +49,7 @@ import EventAnimation from '@/components/EventAnimation';
 import AdBanner from '@/components/AdBanner';
 import ExcelImport from '@/components/ExcelImport';
 import { useTranslation } from 'react-i18next';
+import { getLocalPreviewDemo, isLocalPreviewToken } from '@/data/previewDemoSeed';
 
 // Import conditionnel : web = react-zoom-pan-pinch, natif = ZoomableView
 let TransformWrapper: any = null;
@@ -315,7 +316,11 @@ export default function TreeScreen() {
   } = require('@/context/PreviewContext').usePreview();
   
   // URL param is the ONLY source of truth for preview mode
-  const isPreviewMode = params.preview === 'true';
+  // expo-router may expose query values as string[]
+  const previewParam = params.preview;
+  const isPreviewMode =
+    previewParam === 'true' ||
+    (Array.isArray(previewParam) && previewParam.includes('true'));
   const isPreviewMobileWeb = Platform.OS === 'web' && isPreviewMode && windowWidth < 768;
   
   const inviteToken = params.invite as string | undefined;
@@ -339,6 +344,7 @@ export default function TreeScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [isFromCache, setIsFromCache] = useState(false);
+  const [loadWarning, setLoadWarning] = useState<string | null>(null);
   const [previewToken, setPreviewToken] = useState<string | null>(contextPreviewToken);
   const [selectedPerson, setSelectedPerson] = useState<Person | null>(null);
   const [sharedTreeOwner, setSharedTreeOwner] = useState<{id: string, name: string, role: string} | null>(null);
@@ -501,40 +507,87 @@ export default function TreeScreen() {
         await syncFromStorage();
         const storedPersonsRaw = await AsyncStorage.getItem('preview_persons');
         const storedCount = storedPersonsRaw ? JSON.parse(storedPersonsRaw).length : 0;
+        const storedToken =
+          (await AsyncStorage.getItem('preview_token')) || contextPreviewToken;
 
         if (storedCount > 0) {
           console.log('[SECURITY] Preview synced from storage:', storedCount, 'persons');
-          const token =
-            (await AsyncStorage.getItem('preview_token')) || contextPreviewToken;
-          setPreviewToken(token);
+          setPreviewToken(storedToken);
+          setLoadWarning(null);
           setLoading(false);
           setRefreshing(false);
+          // If only local seed, still try to upgrade to a server session in background
+          if (isLocalPreviewToken(storedToken)) {
+            void (async () => {
+              for (let attempt = 0; attempt < 2; attempt++) {
+                try {
+                  const response = await previewAPI.createDemoSession();
+                  const token = response.data.session_token;
+                  if (token) {
+                    await setPreviewData(
+                      response.data.persons || [],
+                      response.data.links || [],
+                      token
+                    );
+                    setPreviewToken(token);
+                    setLoadWarning(null);
+                    return;
+                  }
+                } catch (e) {
+                  console.error('[SECURITY] Background demo upgrade failed:', e);
+                  if (attempt === 0) {
+                    await new Promise((r) => setTimeout(r, 2000));
+                  }
+                }
+              }
+            })();
+          }
           return;
         }
         
-        // Otherwise create fresh demo session
-        console.log('[SECURITY] Creating fresh demo session...');
-        try {
-          const response = await previewAPI.createDemoSession();
-          const token = response.data.session_token;
-          if (token) {
-            const demoPersons = response.data.persons || [];
-            const demoLinks = response.data.links || [];
-            
-            // Store in PreviewContext (this updates all components)
-            await setPreviewData(demoPersons, demoLinks, token);
-            setPreviewToken(token);
-            console.log('[SECURITY] Fresh demo session created with', demoPersons.length, 'demo persons');
-          }
-        } catch (e: any) {
-          console.error('[SECURITY] Failed to create demo session:', e);
-          if (Platform.OS !== 'web') {
-            Alert.alert('Aperçu', 'Impossible de charger la démo. Vérifiez votre connexion.');
-          }
-        }
-        
+        // Instant local Famille Martin so the tree paints even if Render is cold
+        console.log('[SECURITY] Seeding local preview demo for instant paint...');
+        const local = getLocalPreviewDemo();
+        await setPreviewData(local.persons, local.links, local.token);
+        setPreviewToken(local.token);
         setLoading(false);
         setRefreshing(false);
+
+        // Upgrade to server session (needed for convert / persistence) with retry
+        void (async () => {
+          let created = false;
+          for (let attempt = 0; attempt < 2 && !created; attempt++) {
+            try {
+              const response = await previewAPI.createDemoSession();
+              const token = response.data.session_token;
+              if (token) {
+                await setPreviewData(
+                  response.data.persons || [],
+                  response.data.links || [],
+                  token
+                );
+                setPreviewToken(token);
+                setLoadWarning(null);
+                created = true;
+                console.log(
+                  '[SECURITY] Server demo session created with',
+                  (response.data.persons || []).length,
+                  'persons'
+                );
+              }
+            } catch (e: any) {
+              console.error('[SECURITY] Failed to create demo session:', e);
+              if (attempt === 0) {
+                await new Promise((r) => setTimeout(r, 2000));
+              }
+            }
+          }
+          if (!created) {
+            setLoadWarning(
+              'Démo locale affichée. Le serveur met du temps à répondre — Réessayer pour synchroniser.'
+            );
+          }
+        })();
         return;
       }
       
@@ -659,28 +712,45 @@ export default function TreeScreen() {
     setIsFromCache(false);
     try {
       if (isPreviewMode) {
-        // Preview refresh: new demo session (reset), falling back to storage sync
-        console.log('[SECURITY] Refresh: Creating fresh demo session...');
+        // Prefer reloading existing server session; otherwise create / keep local seed
+        const token = previewToken || contextPreviewToken;
         try {
-          const response = await previewAPI.createDemoSession();
-          const token = response.data.session_token;
-          if (token) {
-            const demoPersons = response.data.persons || [];
-            const demoLinks = response.data.links || [];
-            await setPreviewData(demoPersons, demoLinks, token);
-            setPreviewToken(token);
+          if (token && !isLocalPreviewToken(token)) {
+            const session = await previewAPI.getSession(token);
+            const nextPersons = session.data.persons || [];
+            const nextLinks = session.data.links || [];
+            if (nextPersons.length > 0) {
+              await setPreviewData(nextPersons, nextLinks, token);
+              setPreviewToken(token);
+              setLoadWarning(null);
+            }
           } else {
-            await syncFromStorage();
+            console.log('[SECURITY] Refresh: Creating fresh demo session...');
+            const response = await previewAPI.createDemoSession();
+            const newToken = response.data.session_token;
+            if (newToken) {
+              await setPreviewData(
+                response.data.persons || [],
+                response.data.links || [],
+                newToken
+              );
+              setPreviewToken(newToken);
+              setLoadWarning(null);
+            } else {
+              await syncFromStorage();
+            }
           }
         } catch (e) {
           console.error('[SECURITY] Demo refresh failed, syncing storage', e);
           await syncFromStorage();
-          if (Platform.OS !== 'web') {
-            Alert.alert(
-              'Actualisation',
-              'Impossible de recharger la démo. Affichage des données locales.'
-            );
+          if (previewPersons.length === 0) {
+            const local = getLocalPreviewDemo();
+            await setPreviewData(local.persons, local.links, local.token);
+            setPreviewToken(local.token);
           }
+          setLoadWarning(
+            'Impossible de joindre le serveur. L’arbre affiché reste celui de cet appareil.'
+          );
         }
       } else if (user) {
         await AsyncStorage.removeItem(CACHE_KEYS.TREE_DATA);
@@ -2416,31 +2486,71 @@ export default function TreeScreen() {
         </View>
       )}
 
+      {loadWarning && persons.length > 0 && (
+        <TouchableOpacity
+          onPress={() => {
+            setLoadWarning(null);
+            onRefresh();
+          }}
+          style={{
+            backgroundColor: 'rgba(212,175,55,0.15)',
+            borderBottomWidth: 1,
+            borderBottomColor: 'rgba(212,175,55,0.35)',
+            paddingHorizontal: 14,
+            paddingVertical: 10,
+          }}
+        >
+          <Text style={{ color: '#D4AF37', fontSize: 13, textAlign: 'center' }}>
+            {loadWarning}
+          </Text>
+        </TouchableOpacity>
+      )}
+
       {/* Tree View with Zoom & Pan - SOLUTION WEB */}
       <View style={styles.treeContainer}>
         {persons.length === 0 ? (
           <View style={styles.emptyState}>
             <Ionicons name="git-branch-outline" size={80} color="#2A3F5A" />
-            <Text style={styles.emptyTitle}>{t('treeScreen.empty.title')}</Text>
-            <Text style={styles.emptySubtitle}>
-              {t('treeScreen.empty.subtitle')}
+            <Text style={styles.emptyTitle}>
+              {loadWarning || t('treeScreen.empty.title')}
             </Text>
-            <TouchableOpacity style={styles.emptyButton} onPress={handleAddPerson}>
-              <Ionicons name="add" size={24} color="#0A1628" />
-              <Text style={styles.emptyButtonText}>{t('treeScreen.empty.addFirst')}</Text>
-            </TouchableOpacity>
+            <Text style={styles.emptySubtitle}>
+              {loadWarning
+                ? 'La démo n’est pas perdue — réessayez quand le serveur répond.'
+                : t('treeScreen.empty.subtitle')}
+            </Text>
+            {loadWarning || isPreviewMode ? (
+              <TouchableOpacity
+                style={styles.emptyButton}
+                onPress={() => {
+                  setLoading(true);
+                  setLoadWarning(null);
+                  loadData();
+                }}
+              >
+                <Ionicons name="refresh" size={24} color="#0A1628" />
+                <Text style={styles.emptyButtonText}>Réessayer</Text>
+              </TouchableOpacity>
+            ) : (
+              <TouchableOpacity style={styles.emptyButton} onPress={handleAddPerson}>
+                <Ionicons name="add" size={24} color="#0A1628" />
+                <Text style={styles.emptyButtonText}>{t('treeScreen.empty.addFirst')}</Text>
+              </TouchableOpacity>
+            )}
             
             {/* Excel Import - Also visible when tree is empty */}
-            <View style={styles.emptyImportContainer}>
-              <Text style={styles.emptyImportText}>{t('treeScreen.empty.orImport', { defaultValue: 'ou importez depuis Excel' })}</Text>
-              <ExcelImport 
-                variant="button"
-                onImportSuccess={(count) => {
-                  Alert.alert(t('common.success'), t('treeScreen.importSuccess', { count }));
-                  onRefresh();
-                }}
-              />
-            </View>
+            {!isPreviewMode && (
+              <View style={styles.emptyImportContainer}>
+                <Text style={styles.emptyImportText}>{t('treeScreen.empty.orImport', { defaultValue: 'ou importez depuis Excel' })}</Text>
+                <ExcelImport 
+                  variant="button"
+                  onImportSuccess={(count) => {
+                    Alert.alert(t('common.success'), t('treeScreen.importSuccess', { count }));
+                    onRefresh();
+                  }}
+                />
+              </View>
+            )}
           </View>
         ) : (
           <>

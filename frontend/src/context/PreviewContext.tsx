@@ -2,7 +2,7 @@
 // This context ensures ALL components share the same preview state
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useLocalSearchParams } from 'expo-router';
+import { useGlobalSearchParams } from 'expo-router';
 
 // Storage keys
 const PREVIEW_MODE_KEY = 'preview_mode_active';
@@ -40,52 +40,47 @@ interface PreviewContextType {
 
 const PreviewContext = createContext<PreviewContextType | undefined>(undefined);
 
+function isPreviewFlag(value: unknown): boolean {
+  if (Array.isArray(value)) return value.includes('true');
+  return value === 'true';
+}
+
 export function PreviewProvider({ children }: { children: ReactNode }) {
-  const params = useLocalSearchParams();
+  // Global params: root layout does not see nested ?preview=true via useLocalSearchParams
+  const params = useGlobalSearchParams();
   const [isPreviewMode, setIsPreviewMode] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [previewPersons, setPreviewPersons] = useState<Person[]>([]);
   const [previewLinks, setPreviewLinks] = useState<FamilyLink[]>([]);
   const [previewToken, setPreviewToken] = useState<string | null>(null);
 
-  // Check preview mode on mount and when URL params change
+  // Sync flag + hydrate from storage when URL enters preview.
+  // NEVER wipe storage here when the flag is absent — that race-clears data
+  // while the tree screen is still creating/loading the demo session.
   useEffect(() => {
     const checkPreviewMode = async () => {
-      console.log('[PreviewContext] Checking preview mode...');
-      
-      // URL param is the PRIMARY source of truth
-      const urlPreview = params.preview === 'true';
-      
+      const urlPreview = isPreviewFlag(params.preview);
+
       if (urlPreview) {
-        // Entering preview mode via URL
         console.log('[PreviewContext] URL has preview=true → PREVIEW MODE');
         await AsyncStorage.setItem(PREVIEW_MODE_KEY, 'true');
-        
-        // Load existing preview data if any
+
         const token = await AsyncStorage.getItem(PREVIEW_TOKEN_KEY);
         const personsStr = await AsyncStorage.getItem(PREVIEW_PERSONS_KEY);
         const linksStr = await AsyncStorage.getItem(PREVIEW_LINKS_KEY);
-        
+
         setPreviewToken(token);
         setPreviewPersons(personsStr ? JSON.parse(personsStr) : []);
         setPreviewLinks(linksStr ? JSON.parse(linksStr) : []);
         setIsPreviewMode(true);
       } else {
-        // NO preview param in URL → EXIT preview mode completely
-        console.log('[PreviewContext] No preview param → USER MODE, clearing preview data');
-        await AsyncStorage.removeItem(PREVIEW_MODE_KEY);
-        await AsyncStorage.removeItem(PREVIEW_TOKEN_KEY);
-        await AsyncStorage.removeItem(PREVIEW_PERSONS_KEY);
-        await AsyncStorage.removeItem(PREVIEW_LINKS_KEY);
+        console.log('[PreviewContext] No preview param → flag off (storage kept until explicit exit)');
         setIsPreviewMode(false);
-        setPreviewPersons([]);
-        setPreviewLinks([]);
-        setPreviewToken(null);
       }
-      
+
       setIsLoading(false);
     };
-    
+
     checkPreviewMode();
   }, [params.preview]);
 
@@ -157,13 +152,11 @@ export function usePreview() {
   return context;
 }
 
-// Helper hook that returns preview persons if in preview mode, or empty array otherwise
 export function usePreviewPersons(): Person[] {
   const { isPreviewMode, previewPersons } = usePreview();
   return isPreviewMode ? previewPersons : [];
 }
 
-// Helper hook that returns preview links if in preview mode, or empty array otherwise
 export function usePreviewLinks(): FamilyLink[] {
   const { isPreviewMode, previewLinks } = usePreview();
   return isPreviewMode ? previewLinks : [];

@@ -101,7 +101,8 @@ export const treeAPI = {
 
 export const previewAPI = {
   createSession: () => api.post('/preview/session'),
-  createDemoSession: () => api.post('/preview/demo'),
+  // Render cold start often exceeds the default 30s axios timeout
+  createDemoSession: () => api.post('/preview/demo', null, { timeout: 60000 }),
   getSession: (token: string) => api.get(`/preview/${token}`),
   addPerson: (token: string, data: any) => api.post(`/preview/${token}/person`, data),
   updatePerson: (token: string, personId: string, data: any) => api.put(`/preview/${token}/person/${personId}`, data),
