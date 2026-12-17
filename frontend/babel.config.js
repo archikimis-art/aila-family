@@ -11,6 +11,9 @@ module.exports = function(api) {
             '@': './src',
           },
           extensions: [
+            '.web.tsx',
+            '.web.ts',
+            '.web.js',
             '.ios.js',
             '.android.js',
             '.js',
