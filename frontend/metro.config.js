@@ -29,4 +29,14 @@ config.resolver = {
 // Reduce the number of workers to decrease resource usage
 config.maxWorkers = 2;
 
+config.transformer = {
+  ...config.transformer,
+  getTransformOptions: async () => ({
+    transform: {
+      experimentalImportSupport: true,
+      inlineRequires: true,
+    },
+  }),
+};
+
 module.exports = config;

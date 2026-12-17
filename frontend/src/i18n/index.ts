@@ -2,9 +2,8 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// Only ship FR + EN in the initial bundle; other locales load on demand
+// Only FR is in the critical path; EN and other locales load on demand
 import fr from './locales/fr.json';
-import en from './locales/en.json';
 
 const LANGUAGE_STORAGE_KEY = 'aila_user_language';
 
@@ -17,16 +16,17 @@ export const LANGUAGES = [
   { code: 'it', name: 'Italiano', flag: '🇮🇹', nativeName: 'Italiano' },
 ];
 
-const resources = {
-  fr: { translation: fr },
-  en: { translation: en },
-};
-
 const localeLoaders: Record<string, () => Promise<{ default?: object } | object>> = {
+  fr: async () => fr,
+  en: () => import('./locales/en.json'),
   es: () => import('./locales/es.json'),
   pt: () => import('./locales/pt.json'),
   de: () => import('./locales/de.json'),
   it: () => import('./locales/it.json'),
+};
+
+const resources = {
+  fr: { translation: fr },
 };
 
 const ensureLocaleLoaded = async (langCode: string) => {

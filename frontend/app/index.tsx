@@ -7,12 +7,14 @@ import { useAuth } from '@/context/AuthContext';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTranslation } from 'react-i18next';
 import LanguageSelector from '@/components/LanguageSelector';
-import DailyChallengeBanner from '@/components/DailyChallengeBanner';
-import SocialProofBanner from '@/components/SocialProofBanner';
 import { captureUTMParams, isFromTikTok } from '@/services/analytics';
 
-// Lazy load the animated background for better LCP
-const AnimatedTreeBackground = lazy(() => import('@/components/AnimatedTreeBackground').then(m => ({ default: m.AnimatedTreeBackground })));
+// Keep non-critical homepage widgets off the critical path
+const AnimatedTreeBackground = lazy(() =>
+  import('@/components/AnimatedTreeBackground').then((m) => ({ default: m.AnimatedTreeBackground }))
+);
+const DailyChallengeBanner = lazy(() => import('@/components/DailyChallengeBanner'));
+const SocialProofBanner = lazy(() => import('@/components/SocialProofBanner'));
 
 const { width, height } = Dimensions.get('window');
 const isWeb = Platform.OS === 'web';
@@ -373,8 +375,10 @@ export default function WelcomeScreen() {
             
             {/* Mini gamification - Discret en bas */}
             <View style={styles.miniGamificationSection}>
-              <DailyChallengeBanner />
-              <SocialProofBanner />
+              <Suspense fallback={null}>
+                <DailyChallengeBanner />
+                <SocialProofBanner />
+              </Suspense>
             </View>
             
             {/* Legal Links - All on one line */}

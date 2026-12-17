@@ -95,6 +95,56 @@ const seoMetaTags = `
 <!-- Mark SEO as injected so runtime skips duplicate work -->
 <meta name="seo-initialized" content="build" />
 
+<!-- Instant first paint: dark shell before the JS bundle parses -->
+<style id="aila-boot-css">
+  html, body, #root {
+    background: #0A1628 !important;
+    margin: 0;
+    min-height: 100%;
+  }
+  #aila-boot {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(212,175,55,0.16), transparent 55%),
+      linear-gradient(160deg, #0A1628 0%, #13283F 48%, #0A1628 100%);
+    color: #F5E6C8;
+    font-family: Georgia, "Times New Roman", serif;
+    transition: opacity 0.28s ease;
+    pointer-events: none;
+  }
+  #aila-boot .brand {
+    font-size: clamp(2.4rem, 8vw, 3.6rem);
+    letter-spacing: 0.12em;
+    color: #D4AF37;
+    font-weight: 700;
+    margin: 0;
+  }
+  #aila-boot .tag {
+    margin: 0;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 0.95rem;
+    color: #8BA1B7;
+    letter-spacing: 0.04em;
+  }
+  #aila-boot .beta {
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 0.7rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #0A1628;
+    background: #D4AF37;
+    padding: 4px 10px;
+    border-radius: 4px;
+  }
+</style>
+
 <!-- PWA -->
 <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
 <link rel="apple-touch-icon" href="/icons/icon.svg" />
@@ -103,6 +153,53 @@ const seoMetaTags = `
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="AILA Famille" />
 <!-- ==================== END AILA SEO ==================== -->
+`;
+
+const bootShell = `
+<div id="aila-boot" aria-hidden="true">
+  <span class="beta">Bêta</span>
+  <p class="brand">AILA</p>
+  <p class="tag">Famille · arbre généalogique</p>
+</div>
+<script>
+(function () {
+  var boot = document.getElementById('aila-boot');
+  if (!boot) return;
+  var hidden = false;
+  var hide = function () {
+    if (hidden || !boot) return;
+    hidden = true;
+    boot.style.opacity = '0';
+    setTimeout(function () {
+      if (boot && boot.parentNode) boot.parentNode.removeChild(boot);
+      boot = null;
+    }, 300);
+  };
+  var looksReady = function (root) {
+    if (!root) return false;
+    // Expo static shell is empty-ish; wait for interactive UI markers
+    return !!(
+      root.querySelector('a[href], button, input, [role="button"]') ||
+      (root.innerText && root.innerText.replace(/\\s+/g, '').length > 40)
+    );
+  };
+  var root = document.getElementById('root');
+  if (root && looksReady(root)) {
+    hide();
+    return;
+  }
+  if (root && typeof MutationObserver !== 'undefined') {
+    var obs = new MutationObserver(function () {
+      if (looksReady(root)) {
+        obs.disconnect();
+        hide();
+      }
+    });
+    obs.observe(root, { childList: true, subtree: true, characterData: true });
+  }
+  window.addEventListener('load', function () { setTimeout(hide, 12000); });
+})();
+</script>
 `;
 
 // Noscript fallback content for crawlers
@@ -308,8 +405,27 @@ function injectIntoHTML(filePath) {
     // Inject SEO meta tags before </head>
     html = html.replace('</head>', seoMetaTags + '</head>');
     
-    // Inject noscript content after <body> (or after first <body...>)
-    html = html.replace(/<body([^>]*)>/, '<body$1>' + noscriptContent);
+    // Noscript for crawlers; boot shell only when SSG left #root empty
+    const rootMatch = html.match(/<div id="root"[^>]*>([\s\S]*?)<\/div>\s*<script/);
+    const rootHtml = rootMatch ? rootMatch[1] : '';
+    const rootHasUi =
+      /role="button"|aria-label=|<button|<a[\s>]/.test(rootHtml) ||
+      rootHtml.replace(/<[^>]+>/g, '').replace(/\s+/g, '').length > 40;
+    const bodyExtras = noscriptContent + (rootHasUi ? '' : bootShell);
+    html = html.replace(/<body([^>]*)>/, '<body$1>' + bodyExtras);
+
+    // Preload critical JS so downloads start during HTML parse
+    if (!html.includes('rel="preload" as="script"')) {
+      const scriptSrcs = [...html.matchAll(/<script[^>]+src="(\/_expo\/static\/js\/web\/[^"]+\.js)"/g)].map(
+        (m) => m[1]
+      );
+      if (scriptSrcs.length) {
+        const preloads = scriptSrcs
+          .map((src) => `<link rel="preload" href="${src}" as="script" />`)
+          .join('\n');
+        html = html.replace('</head>', `${preloads}\n</head>`);
+      }
+    }
     
     fs.writeFileSync(filePath, html, 'utf8');
     return true;
