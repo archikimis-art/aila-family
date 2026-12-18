@@ -1,0 +1,8 @@
+AILA — production AAB (Google Play)
+Build ID: 9319d723-82f6-41e1-a4fe-4a3ad49d9075
+Status: IN_PROGRESS
+Version: 2.0.2
+Version code: 14
+Profile: production (app-bundle)
+Page: https://expo.dev/accounts/kimi93/projects/aila-family/builds/9319d723-82f6-41e1-a4fe-4a3ad49d9075
+Started: 2026-12-18 Europe/Paris
