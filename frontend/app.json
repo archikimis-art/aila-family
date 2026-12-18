@@ -2,7 +2,7 @@
   "expo": {
     "name": "aila.Family",
     "slug": "aila-family",
-    "version": "2.0.1",
+    "version": "2.0.2",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "aila",
@@ -62,7 +62,7 @@
       "edgeToEdgeEnabled": true,
       "jsEngine": "hermes",
       "package": "com.kimi.aila",
-      "versionCode": 13,
+      "versionCode": 14,
       "permissions": [
         "android.permission.INTERNET",
         "android.permission.ACCESS_NETWORK_STATE"
